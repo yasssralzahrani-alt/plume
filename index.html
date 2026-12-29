@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Plume — Study Smart</title>
-<meta name="description" content="Plume — a free, browser-based study app. Paste, upload, or photograph notes (text, PDF, Word, PowerPoint, Excel, images and more) and turn them into flashcards and adaptive quizzes. Spaced-repetition review, a saved-deck library, math and code support, and progress tracking. Optional AI card generation with your own Anthropic API key. Your decks stay in your browser.">
+<meta name="description" content="Plume — a free, browser-based study app. Paste, upload, or photograph notes (text, PDF, Word, PowerPoint, Excel, images and more) and turn them into flashcards and adaptive quizzes. Spaced-repetition review, a saved-deck library, math and code support, and progress tracking. Optional AI tutor, guides and card-making with your own Claude, ChatGPT or Gemini API key. Your decks stay in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..700&display=swap" rel="stylesheet">
@@ -438,6 +438,16 @@ mjx-container[display="true"]{margin:10px 0;}
 .dlg h2{margin:0 0 8px;font-size:23px;color:var(--navy);letter-spacing:-.02em;}
 .dlg p{margin:0 0 16px;color:var(--muted);line-height:1.5;font-size:15px;}
 .dlg a{color:var(--blue-700);}
+.ai-list{display:grid;gap:8px;margin:0 0 16px;}
+.ai-list label{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.6px solid var(--line);border-radius:12px;cursor:pointer;}
+.ai-list label:has(:checked){border-color:var(--blue);background:var(--input-bg);}
+.ai-list label:has(:focus-visible){box-shadow:var(--ring);}
+.dlg .ai-list input{width:18px;height:18px;margin:0;padding:0;box-shadow:none;flex:none;accent-color:var(--blue);}
+.ai-list b{color:var(--navy);}
+.ai-list span,.ai-list i{min-width:0;line-height:1.35;}
+.ai-list small{display:block;color:var(--muted);font-size:13px;}
+.ai-list i{margin-inline-start:auto;text-align:end;font-style:normal;font-size:13px;color:var(--muted);}
+.ai-list .on{color:var(--good-ink);font-weight:700;}
 .dlg input,.dlg select{width:100%;border:1.6px solid var(--line);border-radius:12px;padding:13px 15px;font:inherit;font-size:16px;color:var(--ink);background:var(--input-bg);}
 .dlg input:focus,.dlg select:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring);}
 .dlg-msg{min-height:22px;margin-top:10px;font-size:14px;font-weight:600;line-height:1.45;color:var(--muted);}
@@ -585,12 +595,12 @@ mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg
         <div><h2>Create a study set</h2>
         <p class="sub">Paste, upload, or snap a photo of your notes. Plume reads almost any file and builds the flashcards for you.</p></div>
         <div class="ai-controls">
-          <label class="ai-switch" title="Use Claude to read your files and write questions">
+          <label class="ai-switch" title="Use AI to read your files and write questions">
             <input type="checkbox" id="ai-toggle" checked onchange="setAiOn(this.checked)">
             <span class="ai-track"><span class="ai-dot"></span></span>
-            <span class="ai-label">✨ Claude</span>
+            <span class="ai-label">✨ AI</span>
           </label>
-          <button type="button" class="ai-key-btn hidden" id="ai-key-btn" onclick="promptAIKey()">Connect Claude</button>
+          <button type="button" class="ai-key-btn hidden" id="ai-key-btn" onclick="promptAIKey()">Connect AI</button>
         </div>
       </div>
       <label class="field-label" for="notes">Your notes</label>
@@ -614,7 +624,7 @@ mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg
 
       <div class="gen-row">
         <input class="name-input" id="deck-name" placeholder="Name your set (optional)" maxlength="60">
-        <button class="btn btn-ai ai-only hidden" id="ai-gen-btn" onclick="aiGenerate()">✨ Make cards with Claude</button>
+        <button class="btn btn-ai ai-only hidden" id="ai-gen-btn" onclick="aiGenerate()">✨ Make cards with AI</button>
         <button class="btn btn-primary" onclick="generate()">Generate my deck</button>
         <button class="btn btn-quiet" id="guide-gen-btn" onclick="generateGuide()">📖 Make a study guide</button>
       </div>
@@ -710,7 +720,7 @@ mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg
             <button data-v="end" aria-pressed="false">At the end</button>
           </div>
         </div>
-        <p class="ai-only hidden qc-aihint">Adaptive quizzes use Claude to write questions that get harder when you do well and ease off when you miss.</p>
+        <p class="ai-only hidden qc-aihint">Adaptive quizzes use AI to write questions that get harder when you do well and ease off when you miss.</p>
         <button class="btn btn-primary" id="start-quiz-btn" style="margin-top:8px" onclick="startQuiz()">Start quiz</button>
       </div>
     </div>
@@ -739,13 +749,14 @@ mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg
         <select class="deck-switch" aria-label="Switch deck" style="display:none"></select>
       </div>
       <div class="toolbar">
+        <button class="ai-only ai-now hidden" title="Change AI" onclick="promptAIKey()"></button>
         <button id="guide-up" onclick="document.getElementById('guide-input').click()">📎 Upload a file</button>
         <input type="file" id="guide-input" multiple hidden>
         <button class="deck-only" onclick="printGuide()">🖨 Print or save as PDF</button>
         <button class="deck-only" onclick="go('tutor')">💬 Ask the tutor</button>
       </div>
     </div>
-    <div class="note-bar ai-connect deck-only hidden"><span>This guide is built from your cards. Connect Claude to get one that explains the ideas in full.</span><button class="btn btn-primary sm" onclick="connectClaude()">Connect Claude</button></div>
+    <div class="note-bar ai-connect deck-only hidden"><span>This guide is built from your cards. Connect AI to get one that explains the ideas in full.</span><button class="btn btn-primary sm" onclick="connectAI()">Connect AI</button></div>
     <form class="ask-box" id="guide-ask">
       <label for="guide-ask-text">What should this guide be like?</label>
       <textarea id="guide-ask-text" dir="auto" rows="2" maxlength="2000" placeholder="For example: one page, focused on the exam, explained simply"></textarea>
@@ -762,9 +773,9 @@ mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg
         <div class="deckmeta" id="tutor-meta" dir="auto"></div>
         <select class="deck-switch" aria-label="Switch deck" style="display:none"></select>
       </div>
-      <div class="toolbar"><button id="chat-clear" onclick="clearChat()">↺ Start over</button></div>
+      <div class="toolbar"><button class="ai-only ai-now hidden" title="Change AI" onclick="promptAIKey()"></button><button id="chat-clear" onclick="clearChat()">↺ Start over</button></div>
     </div>
-    <div class="note-bar ai-connect hidden"><span>Right now the tutor can only look things up in your cards. Connect Claude for real explanations.</span><button class="btn btn-primary sm" onclick="connectClaude()">Connect Claude</button></div>
+    <div class="note-bar ai-connect hidden"><span>Right now the tutor can only look things up in your cards. Connect AI for real explanations.</span><button class="btn btn-primary sm" onclick="connectAI()">Connect AI</button></div>
     <form class="ask-box" id="tutor-ask">
       <label for="tutor-ask-text">How should the tutor teach you?</label>
       <textarea id="tutor-ask-text" dir="auto" rows="1" maxlength="2000" placeholder="For example: short answers, lots of examples, test me often"></textarea>
@@ -809,11 +820,13 @@ mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg
 
 <dialog class="dlg" id="key-dlg" aria-labelledby="key-title">
   <form id="key-form">
-    <h2 id="key-title">Connect Claude</h2>
-    <p>The tutor, study guides, adaptive quizzes and translation run on Claude, using your own Anthropic API key. The key is kept only in this browser and sent only to Anthropic, who bill your account for what you use.</p>
-    <input id="key-input" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="sk-ant-..." aria-label="Anthropic API key" data-noi18n>
+    <h2 id="key-title">Choose your AI</h2>
+    <p>The tutor, study guides, adaptive quizzes, picture reading and translation run on the AI you pick, using your own API key.</p>
+    <div class="ai-list" id="ai-list" role="radiogroup" aria-labelledby="key-title" data-noi18n></div>
+    <p id="key-about" data-noi18n></p>
+    <input id="key-input" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="Paste your API key" aria-label="Paste your API key">
     <div class="dlg-msg" id="key-msg" role="status"></div>
-    <p style="margin:6px 0 0"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Get a key from Anthropic</a></p>
+    <p style="margin:6px 0 0"><a id="key-link" target="_blank" rel="noopener" data-noi18n></a></p>
     <div class="dlg-row">
       <button class="btn btn-primary sm" id="key-save" type="submit">Connect</button>
       <button class="btn btn-quiet sm hidden" id="key-remove" type="button" onclick="disconnectKey()">Disconnect</button>
@@ -907,7 +920,7 @@ const SAMPLES = {
 
 /* ---------------- languages ----------------
    The English text is the key. Packs in i18n/<code>.json hold the translations.
-   Any other language is translated on the spot (Claude, or the browser's own
+   Any other language is translated on the spot (the AI, or the browser's own
    translator) and remembered in this browser. */
 const LANG_KEY='plume.lang';
 const PACKS=['ar','zh','fr','de','hi','id','ja','pt','ru','es','tr','ur'];
@@ -972,12 +985,12 @@ async function setLang(code){
   }catch(e){
     if(cached) return true;    // already showing the saved copy
     wantLang=before; document.getElementById('lang-select').value=before;
-    toast(e.noTranslator ? T('To use {lang}, connect Claude first, or open Plume in Chrome or Edge on a computer.',{lang:langName(code,lang)}) : aiProblem(e),9000);
+    toast(e.noTranslator ? T('To use {lang}, connect AI first, or open Plume in Chrome or Edge on a computer.',{lang:langName(code,lang)}) : aiProblem(e),9000);
     return false;
   }
 }
 const samePlaceholders=(a,b)=>JSON.stringify((a.match(/\{\w+\}/g)||[]).sort())===JSON.stringify((b.match(/\{\w+\}/g)||[]).sort());
-/* translate a list of strings with Claude, or with the translator built into the browser */
+/* translate a list of strings with the AI, or with the translator built into the browser */
 async function translateList(list,to,from,onProgress){
   const out=[], tick=()=>onProgress&&onProgress(Math.round(out.length/list.length*100));
   const ai=await getAI();
@@ -985,7 +998,7 @@ async function translateList(list,to,from,onProgress){
     for(let i=0;i<list.length;i+=50){
       const part=list.slice(i,i+50);
       const ask='Translate each string in this JSON array into '+langName(to)+' ('+to+'), in the natural wording a native speaker would expect in a study app. '+
-        'Keep placeholders like {n}, anything inside $...$, code blocks, "\\n" line breaks and the product names Plume and Claude exactly as they are. '+
+        'Keep placeholders like {n}, anything inside $...$, code blocks, "\\n" line breaks and the product names Plume, Claude, ChatGPT and Gemini exactly as they are. '+
         'If a string is already in '+langName(to)+', return it unchanged. Return ONLY a JSON array of exactly '+part.length+' strings, in the same order.\n\n'+JSON.stringify(part);
       const v=await aiJSON([{role:'user',content:ask}],{modelTier:'default',effort:'low'});
       if(!Array.isArray(v)||v.length!==part.length) throw new Error('translation came back incomplete');
@@ -1319,51 +1332,120 @@ function parseNotes(text){
 /* ---------------- AI (optional) ----------------
    Works two ways, automatically:
    • Inside Claude (as an artifact): uses the built-in claude.use("sample").
-   • As a standalone website: uses YOUR Anthropic API key, stored only in this
-     browser (localStorage) and sent only to api.anthropic.com. No key, no AI —
-     the app falls back to its built-in heuristic card/quiz builder.            */
+   • As a standalone website: uses the AI the visitor picks (Claude, ChatGPT or
+     Gemini) with THEIR API key, stored only in this browser (localStorage) and
+     sent only to that company. No key, no AI — the app falls back to its
+     built-in heuristic card/quiz builder.                                      */
 let _ai = undefined;           // undefined=untried, null=unavailable, fn=ready
 let aiOn = true;               // user preference toggle
 let aiCaps = {images:false};   // discovered limits
-const AIKEY='plume.aikey';
-function getKey(){ try{ return localStorage.getItem(AIKEY)||''; }catch(e){ return ''; } }
+/* every AI Plume can run on. A tier lists models best first; the next one is used when a key can't have the first. */
+const AIS={
+  claude:{ name:'Claude', by:'Anthropic', store:'plume.aikey', keys:'https://console.anthropic.com/settings/keys',
+    models:{ quick:['claude-haiku-5-5'], default:['claude-sonnet-5-6'], complex:['claude-opus-5-6'] }, request:claudeRequest, read:claudeRead },
+  chatgpt:{ name:'ChatGPT', by:'OpenAI', store:'plume.aikey.chatgpt', keys:'https://platform.openai.com/api-keys',
+    models:{ quick:['gpt-6-luna'], default:['gpt-6.2-sol'], complex:['gpt-6.3-astra','gpt-6.2-sol'] }, request:gptRequest, read:gptRead },
+  gemini:{ name:'Gemini', by:'Google', store:'plume.aikey.gemini', keys:'https://aistudio.google.com/apikey', free:true,
+    models:{ quick:['gemini-helium'], default:['gemini-helium'], complex:['gemini-4-carbon','gemini-helium'] }, request:geminiRequest, read:geminiRead }   // Carbon needs billing, Helium has a free plan
+};
+const AIPICK='plume.ai';
+function stored(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function keyOf(who){ return stored(AIS[who].store); }
+function aiWho(){ const w=stored(AIPICK); return inClaude()?'claude':Object.hasOwn(AIS,w)?w:Object.keys(AIS).find(keyOf)||'claude'; }
+function getKey(){ return keyOf(aiWho()); }
 function inClaude(){ return !!(window.claude && typeof claude.use==='function'); }
 function blobToB64(blob){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]||''); fr.onerror=rej; fr.readAsDataURL(blob); }); }
-/* a sampler with the same shape as claude.use("sample"), backed by the Anthropic API.
+function apiError(message,status,more){ return Object.assign(new Error(message||('error '+status)),{status},more); }
+/* each AI's own way of asking and answering. Messages come in Claude's shape;
+   read() adds to s.text and sets s.stop to 'end', 'cut' (length limit) or 'refusal'. */
+function claudeRequest(key,model,messages,o){
+  const body={ model, max_tokens:o.max_tokens, stream:true, cache_control:{type:'ephemeral'}, output_config:{effort:o.effort}, messages };
+  if(o.system) body.system=o.system;
+  const headers={'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+  // if the model's safety filter declines, let a fallback model answer (not offered on Haiku)
+  if(!/haiku/.test(model)){ body.fallbacks='default'; headers['anthropic-beta']='server-side-fallback-2026-07-01'; }
+  return { url:'https://api.anthropic.com/v1/messages', headers, body };
+}
+function claudeRead(d,s){
+  if(d.type==='content_block_delta' && d.delta.type==='text_delta') s.text+=d.delta.text;
+  else if(d.type==='message_delta' && d.delta.stop_reason) s.stop={end_turn:'end',refusal:'refusal'}[d.delta.stop_reason]||'cut';
+  else if(d.type==='error') throw apiError((d.error&&d.error.message)||'stream error', d.error&&d.error.type==='overloaded_error'?529:500);
+}
+const partsOf=m=>typeof m.content==='string'?[{type:'text',text:m.content}]:m.content;
+function gptRequest(key,model,messages,o){
+  const input=messages.map(m=>({ role:m.role, content:m.role==='assistant'?partsOf(m).map(p=>p.text||'').join('\n\n')
+    :partsOf(m).map(p=>p.type==='image'?{type:'input_image',detail:'auto',image_url:'data:'+p.source.media_type+';base64,'+p.source.data}:{type:'input_text',text:p.text}) }));
+  const body={ model, input, max_output_tokens:o.max_tokens, reasoning:{effort:o.effort}, stream:true, store:false };
+  if(o.system) body.instructions=o.system;
+  return { url:'https://api.openai.com/v1/responses', headers:{authorization:'Bearer '+key}, body };
+}
+function gptRead(d,s){
+  const fail=e=>{ const c=(e&&e.code)||''; if(/^(invalid_prompt|bio_policy|misalignment_policy_violation|image_content_policy_violation)$/.test(c)){ s.stop='refusal'; return; }
+    throw apiError((e&&e.message)||'stream error', /rate_limit|quota|credit/.test(c)?429:!c||c==='server_error'?500:400, {code:c}); };
+  if(d.type==='response.output_item.added' && d.item && d.item.phase==='commentary') s.aside=d.item.id;   // thinking out loud, not the answer
+  else if(d.type==='response.output_text.delta'){ if(d.item_id!==s.aside||!s.aside) s.text+=d.delta; }
+  else if(d.type==='response.refusal.delta') s.refused=true;
+  else if(d.type==='response.completed') s.stop=s.refused?'refusal':'end';
+  else if(d.type==='response.incomplete') s.stop=((d.response||{}).incomplete_details||{}).reason==='content_filter'?'refusal':'cut';
+  else if(d.type==='response.failed') fail((d.response||{}).error);
+  else if(d.type==='error') fail(d.error||d);
+}
+function geminiRequest(key,model,messages,o){
+  const contents=messages.map(m=>({ role:m.role==='assistant'?'model':'user', parts:partsOf(m).map(p=>p.type==='image'?{inlineData:{mimeType:p.source.media_type,data:p.source.data}}:{text:p.text}) }));
+  const body={ contents, generationConfig:{ maxOutputTokens:o.max_tokens, thinkingConfig:{thinkingLevel:o.effort.toUpperCase()} } };
+  if(o.system) body.systemInstruction={parts:[{text:o.system}]};
+  return { url:'https://generativelanguage.googleapis.com/v1beta/models/'+model+':streamGenerateContent?alt=sse', headers:{'x-goog-api-key':key}, body };
+}
+function geminiRead(d,s){
+  if(d.error) throw apiError(d.error.message, d.error.code||500);
+  if(d.promptFeedback && d.promptFeedback.blockReason){ s.stop='refusal'; return; }
+  const c=d.candidates&&d.candidates[0]; if(!c) return;
+  for(const p of (c.content&&c.content.parts)||[]) if(p.text && !p.thought) s.text+=p.text;
+  const f=c.finishReason; if(!f) return;
+  if(f==='STOP') s.stop='end'; else if(f==='MAX_TOKENS'||f==='CONTINUATION') s.stop='cut';
+  else if(/^(SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII|RECITATION|ESCALATION|IMAGE_SAFETY)$/.test(f)) s.stop='refusal';
+  else throw new Error(f);
+}
+/* a sampler with the same shape as claude.use("sample"), backed by the chosen company's API.
    Answers stream in, so long ones don't time out; opts.onText gets the text so far. */
-function apiSampler(key){
-  const MODEL={ quick:'claude-haiku-5-5', default:'claude-sonnet-5-6', complex:'claude-opus-5-6' };   // quick checks, translation, everything that needs thought
-  async function call(input, opts){
-    opts=opts||{};
-    const model=MODEL[opts.modelTier]||MODEL.default;
-    const messages=(Array.isArray(input)?input:[{role:'user',content:String(input)}]).map(m=>typeof m==='string'?{role:'user',content:m}:{role:m.role||'user',content:m.content});
-    if(opts.images && opts.images.length){
-      const last=messages[messages.length-1], content=[];
-      for(const img of opts.images){ const im=await fitImage(img); content.push({type:'image',source:{type:'base64',media_type:im.type,data:await blobToB64(im)}}); }
-      last.content=content.concat({type:'text',text:last.content});
+function apiSampler(key,who){
+  const ai=AIS[who||'claude'], rest={};   // rest: models this key can't use right now, and until when
+  async function ask(model,messages,o){
+    const q=ai.request(key,model,messages,o);
+    const res=await fetch(q.url,{ method:'POST', headers:{'content-type':'application/json',...q.headers}, body:JSON.stringify(q.body), signal:o.signal });
+    if(!res.ok){
+      let t='', er={}; try{ t=await res.text(); const j=JSON.parse(t); er=(Array.isArray(j)?j[0]:j).error||{}; }catch(e){}
+      throw apiError(er.message||ai.by+' API error '+res.status, res.status, { code:er.code||'', badKey:/API_KEY_INVALID/.test(t), daily:/PerDay/i.test(t) });
     }
-    const body={ model, max_tokens:opts.max_tokens||32000, stream:true, cache_control:{type:'ephemeral'}, output_config:{effort:opts.effort||'medium'}, messages };
-    if(opts.system) body.system=opts.system;
-    const headers={'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
-    // if the model's safety filter declines, let a fallback model answer (not offered on Haiku)
-    if(model!==MODEL.quick){ body.fallbacks='default'; headers['anthropic-beta']='server-side-fallback-2026-07-01'; }
-    const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST', headers, body:JSON.stringify(body), signal:opts.signal });
-    if(!res.ok){ let d=''; try{ d=(await res.json()).error.message; }catch(e){} const e=new Error(d||('Anthropic API error '+res.status)); e.status=res.status; throw e; }
-    const rd=res.body.getReader(), dec=new TextDecoder(); let buf='', text='', stop=null;
+    const rd=res.body.getReader(), dec=new TextDecoder(), s={text:'',stop:null,refused:false,aside:''}; let buf='';
     for(;;){
       const {done,value}=await rd.read(); if(done) break;
       buf=(buf+dec.decode(value,{stream:true})).replace(/\r\n/g,'\n');
       let i; while((i=buf.indexOf('\n\n'))>=0){
         const line=buf.slice(0,i).split('\n').find(l=>l.startsWith('data:')); buf=buf.slice(i+2);
-        if(!line) continue; const d=JSON.parse(line.slice(5));
-        if(d.type==='content_block_delta' && d.delta.type==='text_delta'){ text+=d.delta.text; if(opts.onText) opts.onText(text); }
-        else if(d.type==='message_delta' && d.delta.stop_reason) stop=d.delta.stop_reason;
-        else if(d.type==='error'){ const e=new Error((d.error&&d.error.message)||'stream error'); e.status=d.error&&d.error.type==='overloaded_error'?529:500; throw e; }
+        if(!line || line.slice(5).trim()==='[DONE]') continue;
+        const had=s.text.length; ai.read(JSON.parse(line.slice(5)),s);
+        if(s.text.length>had && o.onText) o.onText(s.text);
       }
     }
-    if(!stop) throw new Error('cut off');   // the connection dropped before the answer was complete
-    if(stop==='refusal'){ const e=new Error('refusal'); e.refusal=true; throw e; }
-    return { text, truncated: stop!=='end_turn' };
+    if(!s.stop) throw new Error('cut off');   // the connection dropped before the answer was complete
+    if(s.stop==='refusal') throw Object.assign(new Error('refusal'),{refusal:true});
+    return { text:s.text, truncated:s.stop!=='end' };
+  }
+  async function call(input, opts){
+    const o={max_tokens:32000,...opts}; o.effort=o.effort||'medium';
+    const messages=(Array.isArray(input)?input:[{role:'user',content:String(input)}]).map(m=>typeof m==='string'?{role:'user',content:m}:{role:m.role||'user',content:m.content});
+    if(o.images && o.images.length){
+      const last=messages[messages.length-1], content=[];
+      for(const img of o.images){ const im=await fitImage(img); content.push({type:'image',source:{type:'base64',media_type:im.type,data:await blobToB64(im)}}); }
+      last.content=content.concat({type:'text',text:last.content});
+    }
+    const all=ai.models[o.modelTier]||ai.models.default, able=all.filter(m=>!(rest[m]>Date.now())), models=able.length?able:all.slice(-1);
+    for(let i=0;;i++) try{ return await ask(models[i],messages,o); }
+    catch(e){
+      if(i<models.length-1 && e.status && e.status!==401 && !e.badKey){ if(e.status<500) rest[models[i]]=Date.now()+6e5; continue; }
+      try{ e.who=who||'claude'; }catch(_){} throw e;
+    }
   }
   call.json=async(input,opts)=>{ const r=await call(input,opts); return parseLooseJSON(r&&r.text); };
   call.limits=async()=>({ images:true, webSearch:false });
@@ -1371,7 +1453,7 @@ function apiSampler(key){
 }
 /* phone photos are bigger than the API accepts, and some formats aren't accepted at all */
 async function fitImage(blob,keep){
-  if(blob.size<(keep||3e6) && /^image\/(png|jpeg|webp|gif)$/.test(blob.type)) return blob;
+  if(blob.size<(keep||3e6) && /^image\/(png|jpeg|webp)$/.test(blob.type)) return blob;
   const bmp=await createImageBitmap(blob).catch(()=>{ throw told(T('Couldn’t read that file. Try another format, or paste the text.')); }), k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
   const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);   // see-through pictures would turn black
@@ -1381,13 +1463,15 @@ async function fitImage(blob,keep){
 /* say what went wrong in words a student can act on */
 function aiProblem(e){
   const st=e&&e.status, m=(e&&e.message)||''; if(e&&e.told) return m;
-  if(e&&e.refusal) return T('Claude declined to answer that one.');
-  if(st===401||st===403) return T('Anthropic didn’t accept your key. Check it and connect again.');
-  if(/credit|billing/i.test(m)) return T('Your Anthropic account is out of credit. Add some in the Anthropic console.');
-  if(st===429||st>=500) return T('Claude is busy or you’ve reached your limit. Wait a minute and try again.');
-  if(st) return T('Claude couldn’t do that: {why}',{why:m});
-  if(e instanceof TypeError) return T('Couldn’t reach Claude. Check your internet connection and try again.');
-  return T('Claude’s answer didn’t come through properly. Try again.');
+  const {name:ai,by:company}=AIS[(e&&e.who)||aiWho()], n={ai,company,why:m};
+  if(e&&e.refusal) return T('{ai} declined to answer that one.',n);
+  if(e&&e.badKey || st===401 || st===403&&!/country|region|location/i.test(m)) return T('{company} didn’t accept your key. Check it and connect again.',n);
+  if(e&&e.daily) return T('You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.');
+  if(company!=='Google' && /credit|billing|quota|spend_limit/i.test(m+(e&&e.code||''))) return T('Your {company} account is out of credit. Add some in the {company} console.',n);   // Google says "billing" for every limit
+  if(st===429||st>=500) return T('{ai} is busy or you’ve reached your limit. Wait a minute and try again.',n);
+  if(st) return T('{ai} couldn’t do that: {why}',n);
+  if(e instanceof TypeError) return T('Couldn’t reach {ai}. Check your internet connection and try again.',n);
+  return T('{ai}’s answer didn’t come through properly. Try again.',n);
 }
 let aiErr=null, aiBusy=0;      // last failure; requests in flight
 async function getAI(){
@@ -1395,7 +1479,7 @@ async function getAI(){
   if(_ai!==undefined) return _ai;
   try{
     if(inClaude()){ _ai = await claude.use('sample'); }
-    else { const k=getKey(); _ai = k ? apiSampler(k) : null; }
+    else { const k=getKey(); _ai = k ? apiSampler(k,aiWho()) : null; }
     if(_ai && typeof _ai.limits==='function'){ try{ const l=await _ai.limits(); aiCaps.images=!!(l&&l.images); }catch(e){} }
   }catch(e){ _ai=null; }
   reflectAI();
@@ -1405,33 +1489,66 @@ function reflectAI(){
   document.querySelectorAll('.ai-only').forEach(el=>el.classList.toggle('hidden', !(_ai&&aiOn)));
   document.querySelectorAll('.ai-connect').forEach(el=>el.classList.toggle('hidden', !!(_ai&&aiOn)||inClaude()));
   document.querySelectorAll('.deck-only').forEach(el=>{ if(!deck) el.classList.add('hidden'); else if(!el.classList.contains('ai-connect')) el.classList.remove('hidden'); });
-  const gb=document.getElementById('guide-ai-btn'); if(gb) gb.classList.toggle('hidden',!deck); if(gb&&!guideBusy) gb.textContent='✨ '+(deck&&deck.guide?T('Rewrite with Claude'):T('Write it with Claude'));
-  // show the "Connect AI" button only when AI could be added (standalone site, no key yet)
+  const gb=document.getElementById('guide-ai-btn'); if(gb) gb.classList.toggle('hidden',!deck); if(gb&&!guideBusy) gb.textContent='✨ '+(deck&&deck.guide?T('Rewrite with AI'):T('Write it with AI'));
+  document.querySelectorAll('.ai-now').forEach(b=>{ b.textContent='✨ '+AIS[aiWho()].name; if(inClaude()) b.classList.add('hidden'); });
+  // where the AI is connected or changed (the website only)
   const kb=document.getElementById('ai-key-btn');
-  if(kb){ const canAdd = aiOn && !inClaude(); kb.classList.toggle('hidden', !canAdd); kb.textContent = getKey() ? '✨ '+T('Claude connected') : T('Connect Claude'); kb.classList.toggle('set', !!getKey()); }
+  if(kb){ const canAdd = aiOn && !inClaude(), has=!!getKey(); kb.classList.toggle('hidden', !canAdd); kb.textContent = has ? '✨ '+AIS[aiWho()].name : T('Connect AI'); kb.title = has ? T('Change AI') : ''; kb.classList.toggle('set', has); }
 }
+let keyFor='claude';                           // the AI picked in the dialog
 function promptAIKey(){
-  document.getElementById('key-input').value=''; keyMsg('');
-  document.getElementById('key-remove').classList.toggle('hidden',!getKey());
+  document.getElementById('key-input').value=''; keyFor=aiWho(); drawAIs();
   document.getElementById('key-dlg').showModal();
+  document.querySelector('#ai-list :checked').focus();
 }
-function connectClaude(){ if(getKey()&&!aiOn){ document.getElementById('ai-toggle').checked=true; setAiOn(true); } else promptAIKey(); }
+function drawAIs(){
+  const now=getKey()?aiWho():'';
+  document.getElementById('ai-list').innerHTML=Object.entries(AIS).map(([id,a])=>
+    '<label><input type="radio" name="ai" value="'+id+'"'+(id===keyFor?' checked':'')+'><span><b>'+a.name+'</b><small>'+a.by+'</small></span>'+
+    (id===now?'<i class="on">'+H('In use')+'</i>':keyOf(id)?'<i class="on">'+H('Connected')+'</i>':a.free?'<i>'+H('Free plan available')+'</i>':'')+'</label>').join('');
+  pickAI(keyFor);
+}
+function pickAI(who){
+  keyFor=who; keyMsg(''); const a=AIS[who], n={ai:a.name,company:a.by}, r=document.querySelector('#ai-list [value='+who+']'); if(r) r.checked=true;
+  document.getElementById('key-about').textContent=a.free
+    ?T('The key is kept only in this browser and sent only to Google. The free plan is enough to start, but on it Google may use what you send to improve its products, so leave out anything private. If you turn on billing, Google charges your account for what you use.')
+    :T('The key is kept only in this browser and sent only to {company}, who bill your account for what you use. A {ai} subscription is separate and doesn’t cover it.',n);
+  const l=document.getElementById('key-link'); l.href=a.keys; l.textContent=T('Get a {ai} key',n);
+  document.getElementById('key-remove').classList.toggle('hidden',!keyOf(who)); keyButton();
+}
+function keyButton(){ document.getElementById('key-save').textContent=keyOf(keyFor)&&!document.getElementById('key-input').value.trim()?T('Use {ai}',{ai:AIS[keyFor].name}):T('Connect'); }
+/* a key that plainly belongs to another company goes to that company, never to the one that happens to be picked */
+function keyTyped(){
+  const k=document.getElementById('key-input').value.trim(), who=/^sk-ant-/.test(k)?'claude':/^sk-/.test(k)?'chatgpt':/^AIza/.test(k)?'gemini':'';
+  if(who&&who!==keyFor) pickAI(who); else keyButton();
+}
+function connectAI(){ if(getKey()&&!aiOn){ document.getElementById('ai-toggle').checked=true; setAiOn(true); } else promptAIKey(); }
 function keyMsg(t,bad){ const m=document.getElementById('key-msg'); m.textContent=t; m.classList.toggle('error',!!bad); }
 async function saveKey(e){
   e.preventDefault();
-  const k=document.getElementById('key-input').value.trim(), btn=document.getElementById('key-save');
-  if(!k){ keyMsg(T('Paste your key first.'),true); return; }
-  btn.disabled=true; keyMsg(T('Checking your key…'));
-  try{ // prove the key works before saying it's connected
-    if(/[^\x21-\x7e]/.test(k)){ const bad=new Error('key'); bad.status=401; throw bad; }
-    await apiSampler(k)('Reply with OK.',{modelTier:'quick',effort:'low',max_tokens:200});
-    try{ localStorage.setItem(AIKEY,k); }catch(_){}
+  const who=keyFor, a=AIS[who], k=document.getElementById('key-input').value.trim(), btn=document.getElementById('key-save');
+  if(btn.disabled) return;
+  if(!k&&!keyOf(who)){ keyMsg(T('Paste your key first.'),true); return; }
+  btn.disabled=true;
+  try{
+    if(k){ // prove the key works before saying it's connected
+      keyMsg(T('Checking your key…'));
+      if(/[^\x21-\x7e]/.test(k)) throw apiError('key',401,{who});
+      await apiSampler(k,who)('Reply with OK.',{modelTier:'quick',effort:'low',max_tokens:200});
+      try{ localStorage.setItem(a.store,k); }catch(_){}
+    }
+    try{ localStorage.setItem(AIPICK,who); }catch(_){}
     aiOn=true; document.getElementById('ai-toggle').checked=true; _ai=undefined; await getAI();
-    document.getElementById('key-dlg').close(); toast(T('Claude is connected.')); refreshText();
-  }catch(err){ keyMsg(aiProblem(err),true); }
+    document.getElementById('key-dlg').close(); toast(T('{ai} is connected.',{ai:a.name})); refreshText();
+  }catch(err){ if(keyFor===who) keyMsg(aiProblem(err),true); }
   btn.disabled=false;
 }
-function disconnectKey(){ try{ localStorage.removeItem(AIKEY); }catch(e){} _ai=undefined; aiCaps.images=false; document.getElementById('key-dlg').close(); getAI().then(()=>{ reflectAI(); toast(T('Claude is disconnected. Your key was removed from this browser.')); refreshText(); }); }
+function disconnectKey(){
+  const a=AIS[keyFor], used=keyFor===aiWho(); try{ localStorage.removeItem(a.store); }catch(e){}
+  const told=()=>toast(T('{ai} is disconnected. Your key was removed from this browser.',{ai:a.name}));
+  if(!used){ drawAIs(); told(); return; }
+  _ai=undefined; aiCaps.images=false; document.getElementById('key-dlg').close(); getAI().then(()=>{ reflectAI(); told(); refreshText(); });
+}
 function parseLooseJSON(t){
   if(!t) return null;
   const read=x=>{ for(const y of [x,x.replace(/\\(?!["\\\/bfnrtu])|\\u(?![0-9a-f]{4})/gi,m=>'\\'+m)]) try{ return JSON.parse(y); }catch(e){} };   // formulas written with single backslashes
@@ -1443,7 +1560,7 @@ function parseLooseJSON(t){
 }
 /* "\frac" or "\times" that JSON read as a control character, put back */
 function fixTex(s){ return String(s==null?'':s).replace(/\f/g,'\\f').replace(/[\b]/g,'\\b').replace(/\$[^$]*\$/g,m=>m.replace(/\t(?=[a-z])/g,'\\t').replace(/\r(?=[a-z])/g,'\\r').replace(/\n(?=(u|e|eq|abla|otin|i)\b)/g,'\\n')); }
-async function aiJSON(input, opts){       // throws when Claude can't answer
+async function aiJSON(input, opts){       // throws when the AI can't answer
   const s=await getAI(); if(!s) return null;
   aiBusy++;
   try{ return typeof s.json==='function' ? await s.json(input, opts) : parseLooseJSON((await s(input, opts)||{}).text); }
@@ -1451,7 +1568,7 @@ async function aiJSON(input, opts){       // throws when Claude can't answer
 }
 /* same, but remembers the failure in aiErr so the caller can fall back and still explain */
 async function tryJSON(input, opts){ aiErr=null; try{ const v=await aiJSON(input,opts); if(v==null) aiErr=new Error('no json'); return v; }catch(e){ aiErr=e; return null; } }
-/* generate cards from text and/or images with Claude */
+/* generate cards from text and/or images with the AI */
 function softClean(s){ return fixTex(s).trim().replace(/^"([^"]+)"$|^“([^“”]+)”$/,'$1$2').trim(); }
 async function aiCards(text, images){
   const s=await getAI(); if(!s) return null;
@@ -1697,7 +1814,7 @@ function chipHtml(name,ext,label,state,remove){
     '<span class="meta"><span class="fn">'+escapeHtml(name)+'</span><span class="fs '+state+'">'+escapeHtml(label)+'</span></span>'+
     '<button class="rm" aria-label="'+H('Remove file')+'" onclick="'+remove+'">×</button></div>';
 }
-const SOURCE_MAX=120000;       // how much text of one deck or message Claude is given
+const SOURCE_MAX=120000;       // how much text of one deck or message the AI is given
 function isPicture(file){ return !!(file.type&&file.type.startsWith('image/'))||IMG_EXT.includes(fileExt(file.name)); }
 function told(msg){ const e=new Error(msg); e.told=true; return e; }   // an error already worded for the student
 /* any document → plain text; throws told() when it can't */
@@ -1742,16 +1859,16 @@ async function handleFile(file){
     const n=parseNotes(text||'').length;
     renderChip(name,isImage?'img':ext,file.size,n>0?'ready':'error', T('Cards found: {n}',{n}));
     setStatus(n>0?T('Loaded {name}. Check the text above, then generate your deck.',{name})
-                 :(_ai&&aiOn)?T('The file has text but no clear terms. Press “Make cards with Claude” to build them.')
-                 :T('The file has text but no clear terms. Connect Claude to build cards from it, or add “term - definition” lines.'), n>0?'ok':'busy');
+                 :(_ai&&aiOn)?T('The file has text but no clear terms. Press “Make cards with AI” to build them.')
+                 :T('The file has text but no clear terms. Connect AI to build cards from it, or add “term - definition” lines.'), n>0?'ok':'busy');
     nameFromFile(); loaded={text:document.getElementById('notes').value,name:dn.value,cards};
   };
   const fail=(msg)=>{ if(run!==loadRun) return; renderChip(name,isImage?'img':ext,file.size,'error',T('couldn’t read')); setStatus(msg,'error'); };
 
-  // images → read with Claude vision (OCR + card-making)
+  // images → read by the AI (OCR + card-making)
   if(isImage){
     const ai=await getAI();
-    if(!ai){ renderChip(name,'img',file.size,'error',T('needs Claude')); setStatus(T('To make cards from a picture, connect Claude above. Text, PDF, Word, PowerPoint and Excel files work without it.'),'error'); return; }
+    if(!ai){ renderChip(name,'img',file.size,'error',T('needs AI')); setStatus(T('To make cards from a picture, connect AI above. Text, PDF, Word, PowerPoint and Excel files work without it.'),'error'); return; }
     renderChip(name,'img',file.size,'uploading'); setStatus(T('Reading the picture…'),'busy');
     const cards=await aiCards(null,[file]); if(run!==loadRun) return;
     if(cards&&cards.length){ finish(cards.map(c=>(c.term+'\t'+c.def).replace(/\s*\n\s*/g,' ')).join('\n'),cards); setStatus(T('Loaded {name}. Check the text above, then generate your deck.',{name}),'ok'); }
@@ -1880,7 +1997,7 @@ function commitDeck(cards, nameHint, source, view){
   renderChip(); defaultStatus(true); updateHint(); openDeck(d,view);
 }
 function openDeck(d,view){ setActive(d.id); idx=0; flipped=false; save(); enableNav(true); refreshStats(); go(view||'cards'); }
-/* the notes as cards; what Claude read from a picture is kept exactly unless the text was edited */
+/* the notes as cards; what the AI read from a picture is kept exactly unless the text was edited */
 function noteCards(){ const v=document.getElementById('notes').value; return loaded&&loaded.cards&&loaded.text===v?loaded.cards:parseNotes(v); }
 function generate(){
   const err=document.getElementById('create-err');
@@ -1912,7 +2029,7 @@ async function aiGenerate(){
   const text=document.getElementById('notes').value.trim();
   if(text.length<20){ err.textContent=T('Paste or upload some notes first.'); err.classList.remove('hidden'); return; }
   const btn=document.getElementById('ai-gen-btn'); const old=btn.textContent; btn.disabled=true; btn.textContent=T('Working…');
-  setStatus(T('Claude is reading your notes and writing cards…'),'busy');
+  setStatus(T('{ai} is reading your notes and writing cards…',{ai:AIS[aiWho()].name}),'busy');
   const cards=await aiCards(text,null);
   btn.disabled=false; btn.textContent=old;
   if(cards&&cards.length>=1){ commitDeck(cards,null,text); }
@@ -2171,7 +2288,7 @@ function quizResults(){
 }
 function retryMissed(){
   const cards=validCards(), again=shuffle(quiz.questions.filter(q=>!q.correctAns)).map(q=>{
-    if(q.aiq) return {...q,opts:shuffle(q.opts.slice()),chosen:null,correctAns:null};   // Claude's own questions come back as they were
+    if(q.aiq) return {...q,opts:shuffle(q.opts.slice()),chosen:null,correctAns:null};   // the AI's own questions come back as they were
     const c=cards.find(c=>c.id===q.id); return c&&buildQuestions([c])[0]; }).filter(Boolean);
   if(!again.length){ showQuizConfig(); return; }
   quiz={questions:again,pos:0,score:0,locked:false,feedback:quiz.feedback};
@@ -2209,7 +2326,7 @@ function renderProgress(){
   });
 }
 
-/* ---------------- markdown (what Claude writes) ---------------- */
+/* ---------------- markdown (what the AI writes) ---------------- */
 function mdHtml(src){
   const kept=[], keep=h=>{ kept.push(h); return '\u0000'+(kept.length-1)+'\u0000'; };
   let t=String(src).replace(/\r/g,'').replace(/\u0000/g,'');
@@ -2248,19 +2365,19 @@ function renderMd(el,src,live){
 }
 
 /* ---------------- study guide ---------------- */
-let guideBusy=null, guideShown=null;             // the deck whose guide Claude is writing; the deck on screen
-function material(d){ // the best description of the deck to give Claude
+let guideBusy=null, guideShown=null;             // the deck whose guide the AI is writing; the deck on screen
+function material(d){ // the best description of the deck to give the AI
   const cards=d.cards.filter(c=>c.term&&c.def).slice(0,120).map(c=>'- '+c.term+': '+c.def).join('\n');
   return (d.source?'SOURCE NOTES:\n'+d.source+'\n\n':'')+'FLASHCARDS:\n'+cards;
 }
 function weakCards(d,n){ return d.cards.filter(c=>c.term&&c.def&&c.seen>0&&c.box<2).sort((a,b)=>a.box-b.box||b.lapses-a.lapses).slice(0,n); }
 /* what the student wants from the guide (kept per deck) and from the tutor (kept for all of them) */
 function askHome(){ return deck||library; }
-function askGuide(e){ e.preventDefault(); if(guideBusy||guideLoad) return; if(!deck){ document.getElementById('guide-input').click(); return; } if(_ai&&aiOn) writeGuide(); else connectClaude(); }
+function askGuide(e){ e.preventDefault(); if(guideBusy||guideLoad) return; if(!deck){ document.getElementById('guide-input').click(); return; } if(_ai&&aiOn) writeGuide(); else connectAI(); }
 function saveTutorAsk(e){
   if(e) e.preventDefault(); const t=document.getElementById('tutor-ask-text').value.trim();
   if(t===(library.tutorAsk||'')) return;
-  library.tutorAsk=t; save(); toast(_ai&&aiOn?T('The tutor will follow this from now on.'):T('Saved. Connect Claude to use this.'));
+  library.tutorAsk=t; save(); toast(_ai&&aiOn?T('The tutor will follow this from now on.'):T('Saved. Connect AI to use this.'));
 }
 let guideLoad='';                              // the file being read, if any
 /* files → a new deck and its study guide */
@@ -2274,7 +2391,7 @@ async function guideFiles(list){
     for(const f of files){
       guideLoad=f.name; renderGuide();
       if(isPicture(f)){
-        if(!ai) throw told(T('Plume needs Claude to read pictures. Connect Claude, or upload a document instead.'));
+        if(!ai) throw told(T('Plume needs AI to read pictures. Connect AI, or upload a document instead.'));
         pics.push(await fitImage(f,4e5).catch(()=>{ throw told(T('Couldn’t read that file. Try another format, or paste the text.')); }));
       } else { const t=await fileMaterial(f); cards.push(...parseNotes(t)); text+=(text?'\n\n':'')+t; }
     }
@@ -2285,13 +2402,13 @@ async function guideFiles(list){
       else if(!cards.length) throw told(aiErr?aiProblem(aiErr):T('Couldn’t find study material in that picture. Try a clearer photo, or type the notes.'));
       else if(pics.length) toast(aiProblem(aiErr||new Error()),8000);
     }
-    if(!cards.length) throw told(T('The file has text but no clear terms. Connect Claude to build cards from it, or add “term - definition” lines.'));
+    if(!cards.length) throw told(T('The file has text but no clear terms. Connect AI to build cards from it, or add “term - definition” lines.'));
     const d=addDeck(name,cards,text), here=currentView()==='guide';
     if(want){ d.guideAsk=want; if(!deck) delete library.guideAsk; }
     guideLoad='';
     if(here||!deck){ setActive(d.id); idx=0; flipped=false; }
     save(); enableNav(!!deck); refreshStats();
-    if(here){ go('guide'); if(ai) writeGuide(); else if(want) toast(T('Saved. Connect Claude to use this.'),6000); }
+    if(here){ go('guide'); if(ai) writeGuide(); else if(want) toast(T('Saved. Connect AI to use this.'),6000); }
     else{ if(currentView()==='home') renderLibrary(); toast(T('The study guide for {name} is ready in your decks.',{name:d.name}),6000); }
   }catch(e){ guideLoad=''; if(currentView()==='guide') renderGuide(); toast(e.told?e.message:aiProblem(e),9000); }
   finally{ guideLoad=''; up.disabled=!!guideBusy; }
@@ -2306,11 +2423,11 @@ function renderGuide(){
   if(!deck){
     el.innerHTML='<div class="empty"><h2>'+H('No study guide yet')+'</h2><p>'+H('Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.')+'</p>'+
       '<button class="btn btn-primary" onclick="document.getElementById(\'guide-input\').click()">'+H('Upload a file')+'</button>'+
-      '<button class="btn btn-quiet ai-connect" onclick="connectClaude()">'+H('Connect Claude')+'</button></div>';
+      '<button class="btn btn-quiet ai-connect" onclick="connectAI()">'+H('Connect AI')+'</button></div>';
     reflectAI(); return;
   }
   if(deck.guide){ renderMd(el,deck.guide); return; }
-  // no Claude needed: the deck itself, laid out for reading and self-testing
+  // no AI needed: the deck itself, laid out for reading and self-testing
   el.innerHTML='';
   const add=(tag,text,to)=>{ const n=document.createElement(tag); if(text!=null) n.textContent=text; (to||el).appendChild(n); return n; };
   const cards=validCards(), weak=weakCards(deck,6);
@@ -2335,13 +2452,13 @@ async function writeGuide(){
     (d.guideAsk?'\n\nWHAT THE STUDENT ASKED FOR, in their words. Follow it over the instructions above for length, focus, structure, style and language, but keep the facts right:\n'+d.guideAsk:'');
   let raf=0;
   try{
-    const text=await askClaude(s,[{role:'user',content:ask}],{modelTier:'complex',effort:'high',max_tokens:64000,onText:t=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; if(guideBusy&&deck===d){ guideShown=d; renderMd(el,t,true); } }); }});
+    const text=await askAI(s,[{role:'user',content:ask}],{modelTier:'complex',effort:'high',max_tokens:64000,onText:t=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; if(guideBusy&&deck===d){ guideShown=d; renderMd(el,t,true); } }); }});
     d.guide=text; save();
   }catch(e){ toast(aiProblem(e),8000); }
   cancelAnimationFrame(raf); guideBusy=null; btn.disabled=up.disabled=false; renderGuide();
 }
-/* one text answer from Claude, on either backend */
-async function askClaude(s,messages,o){
+/* one text answer from the AI, on either backend */
+async function askAI(s,messages,o){
   aiBusy++;
   try{
     let r;
@@ -2366,7 +2483,7 @@ async function attachFiles(list){
     const p={f:{name:file.name||'image'},pic:isPicture(file),size:file.size,state:'uploading'}; pend.push(p); renderPend();
     try{
       if(isPicture(file)){
-        if(!await getAI()){ p.note=T('needs Claude'); throw told(T('Plume needs Claude to read pictures. Connect Claude, or upload a document instead.')); }
+        if(!await getAI()){ p.note=T('needs AI'); throw told(T('Plume needs AI to read pictures. Connect AI, or upload a document instead.')); }
         const im=await fitImage(file,4e5).catch(()=>{ throw told(T('Couldn’t read that file. Try another format, or paste the text.')); });
         pics.set(p.f,{type:im.type,data:await blobToB64(im)}); p.f.img=true;
       } else p.f.text=clip(await fileMaterial(file),file.name);
@@ -2381,8 +2498,8 @@ function renderPend(){
   box.innerHTML=pend.map((p,i)=>chipHtml(p.f.name,p.pic?'img':fileExt(p.f.name),p.state==='uploading'?T('reading…'):p.note||humanSize(p.size),p.state,'dropPend('+i+')')).join('');
   document.getElementById('chat-send').disabled=!chatAbort&&pend.some(p=>p.state==='uploading');
 }
-/* the conversation as Claude needs it: recent turns plus any with files, minus failed ones. It has to open with the student. */
-function forClaude(msgs){
+/* the conversation as the AI needs it: recent turns plus any with files, minus failed ones. It has to open with the student. */
+function forAI(msgs){
   let room=SOURCE_MAX*3; const turns=[], out=[], gone=f=>({type:'text',text:'[The attached file "'+f.name+'" is no longer available to you. If you need it, ask the student to attach it again.]'});
   for(let i=msgs.length-1;i>=0;i--){
     const x=msgs[i]; if(x.error||x.basic||(i<msgs.length-30&&!x.files)) continue;
@@ -2396,7 +2513,7 @@ function forClaude(msgs){
   turns.forEach(t=>{ const p=out[out.length-1]; if(p&&p.role===t.role) p.content.push(...t.content); else if(p||t.role==='user') out.push(t); });
   return out;
 }
-/* terms found in attached files, so the tutor has something to look up without Claude */
+/* terms found in attached files, so the tutor has something to look up without the AI */
 function fileCards(files){ return dedupe((files||[]).flatMap(f=>f.text?parseNotes(f.text):[])).map(c=>({id:'f:'+normKey(c.term),term:c.term,def:c.def,box:0,seen:0,lapses:0})); }
 function renderChat(){
   const o=chatHome(), log=document.getElementById('chat-log'), msgs=chatOf(o), ai=!!(_ai&&aiOn);
@@ -2420,7 +2537,7 @@ function bubble(m){
   return b;
 }
 let tutorSys={key:'',text:''};
-function tutorPrompt(o){ // fixed for the whole conversation, so Anthropic can reuse it instead of re-reading it
+function tutorPrompt(o){ // fixed for the whole conversation, so it can be cached instead of re-reading it
   const key=(o.id||'')+'|'+lang+'|'+(library.tutorAsk||''); if(tutorSys.key===key) return tutorSys.text;
   let t='You are the tutor in Plume, a study app. Help the student understand, not just get an answer: explain in plain words, build from what they already know, use a short example, and check they followed with one question when it helps. '+
     'Work out what they are really confused about: when an answer or question shows a misconception, name it and fix that first. For problems, give a hint or the next step before the full solution unless they ask for it, and check your calculations. If one explanation did not land, try a different angle instead of repeating it. Connect new ideas to others in their material. '+
@@ -2437,16 +2554,16 @@ async function sendChat(q){
   const o=chatHome(), msgs=chatOf(o); msgs.push(files.length?{role:'user',content:q,files}:{role:'user',content:q}); touchStreak();
   const s=await getAI();
   if(!s){
-    let a=''; if(files.length){ const n=fileCards(files).length; a=n?T('I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.',{name:files.map(f=>f.name).join(', '),n,quiz:T('Quiz me')}):T('I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.'); }
+    let a=''; if(files.length){ const n=fileCards(files).length; a=n?T('I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.',{name:files.map(f=>f.name).join(', '),n,quiz:T('Quiz me')}):T('I couldn’t find clear terms in that file. Connect AI and I can work with all of it.'); }
     if(typed||!a) a+=(a?'\n\n---\n\n':'')+cardTutor(q,o);
     msgs.push({role:'assistant',content:a,basic:true}); trimChat(o); save(); renderChat(); return; }
   const m={role:'assistant',content:'',live:true}; msgs.push(m);
   chatAbort=new AbortController(); renderChat();
   const last=()=>chatHome()===o&&currentView()==='tutor'?document.getElementById('chat-log').lastElementChild:null; let raf=0;
   const paint=()=>{ raf=0; const el=last(); if(!el||!m.content) return; const log=el.parentElement, stick=log.scrollHeight-log.scrollTop-log.clientHeight<90; renderMd(el,m.content,true); if(stick) log.scrollTop=log.scrollHeight; };
-  const hist=forClaude(msgs.slice(0,-1));
+  const hist=forAI(msgs.slice(0,-1));
   try{
-    m.content=await askClaude(s,hist,{system:tutorPrompt(o),modelTier:'complex',effort:'medium',signal:chatAbort.signal,onText:t=>{ m.content=t; if(!raf) raf=requestAnimationFrame(paint); }});
+    m.content=await askAI(s,hist,{system:tutorPrompt(o),modelTier:'complex',effort:'medium',signal:chatAbort.signal,onText:t=>{ m.content=t; if(!raf) raf=requestAnimationFrame(paint); }});
   }catch(e){
     if(e.name==='AbortError'){ if(!m.content) msgs.pop(); }
     else if(m.content) toast(aiProblem(e),8000);
@@ -2457,16 +2574,16 @@ async function sendChat(q){
 }
 function trimChat(o){ const n=o.chat.length-60; if(n>0) o.chat=o.chat.filter((m,i)=>i>=n||m.files); }
 function clearChat(){ if(chatAbort) chatAbort.abort(); const o=chatHome(); o.chat=[]; delete o.ask; pend=[]; tutorSys.key=''; save(); renderChat(); document.getElementById('chat-input').focus(); }
-/* without Claude the tutor can still look things up in the cards and ask questions from them */
+/* without an AI the tutor can still look things up in the cards and ask questions from them */
 function cardTutor(q,o){
-  const cards=validCards().concat(fileCards(chatOf(o).flatMap(m=>m.files||[]))); if(!cards.length) return T('Make a deck first, then I can look things up in it. Connect Claude and I can explain anything.');
+  const cards=validCards().concat(fileCards(chatOf(o).flatMap(m=>m.files||[]))); if(!cards.length) return T('Make a deck first, then I can look things up in it. Connect AI and I can explain anything.');
   const show=c=>'**'+c.term+'**\n\n'+c.def;
   let head=''; if(o.ask){ const c=cards.find(x=>x.id===o.ask); delete o.ask; if(c&&q!==T('What should I review first?')) head=T('The answer:')+'\n\n'+show(c); if(head&&q!==T('Quiz me')) return head+'\n\n'+T('Say “{quiz}” for another one.',{quiz:T('Quiz me')}); }
   if(q===T('Quiz me')){ const low=Math.min(...cards.map(c=>c.box)), c=shuffle(cards.filter(x=>x.box===low))[0]; o.ask=c.id; return (head?head+'\n\n---\n\n':'')+T('What do you remember about this?')+'\n\n**'+c.term+'**'; }
   if(q===T('What should I review first?')){ const w=o.cards?weakCards(o,5):[]; return w.length?T('These are the ones you keep missing:')+'\n\n'+w.map(c=>'- **'+c.term+'**').join('\n'):T('Nothing stands out yet. Study some cards or take a quiz, and I’ll know what to suggest.'); }
   const nq=normKey(q), words=new Set(nq.split(' ').filter(w=>w.length>2||/[^\x00-\x7f]/.test(w)));
   const hit=cards.map(c=>{ const t=normKey(c.term); let n=(/[^\x00-\x7f]/.test(t)?nq.includes(t):(' '+nq+' ').includes(' '+t+' '))?10:0; if(n&&q.toLowerCase().includes(c.term.toLowerCase())) n+=c.term.length; t.split(' ').forEach(w=>{ if(words.has(w)) n+=3; }); normKey(c.def).split(' ').forEach(w=>{ if(w.length>3&&words.has(w)) n+=1; }); return {c,n}; }).filter(x=>x.n>1).sort((a,b)=>b.n-a.n).slice(0,2);
-  return hit.length?hit.map(x=>show(x.c)).join('\n\n---\n\n'):T('I couldn’t find that in your cards. Connect Claude and I can explain it properly.');
+  return hit.length?hit.map(x=>show(x.c)).join('\n\n---\n\n'):T('I couldn’t find that in your cards. Connect AI and I can explain it properly.');
 }
 
 /* ---------------- translate a deck ---------------- */
@@ -2483,7 +2600,7 @@ async function translateDeck(e){
   try{
     const out=await translateList(cards.flatMap(c=>[c.term,c.def]),to,null,p=>{ if(run===trRun) msg.textContent=T('Translating…')+' '+p+'%'; });
     if(dlg.open&&run===trRun){ dlg.close(); openDeck(addDeck(d.name+' ('+nativeName(to)+')',cards.map((c,i)=>({term:out[i*2],def:out[i*2+1]})))); }   // unless they cancelled
-  }catch(err){ if(run===trRun) msg.classList.add('error'), msg.textContent=err.noTranslator?T('To use {lang}, connect Claude first, or open Plume in Chrome or Edge on a computer.',{lang:langName(to,lang)}):aiProblem(err); }
+  }catch(err){ if(run===trRun) msg.classList.add('error'), msg.textContent=err.noTranslator?T('To use {lang}, connect AI first, or open Plume in Chrome or Edge on a computer.',{lang:langName(to,lang)}):aiProblem(err); }
   aiBusy--; if(run===trRun) btn.disabled=false;
 }
 
@@ -2630,6 +2747,8 @@ function start(data){
   setupUploads();
   document.getElementById('notes').addEventListener('input',hintSoon);
   document.getElementById('key-form').addEventListener('submit',saveKey);
+  document.getElementById('key-input').addEventListener('input',keyTyped);
+  document.getElementById('ai-list').addEventListener('change',e=>pickAI(e.target.value));
   document.getElementById('tr-form').addEventListener('submit',translateDeck);
   document.getElementById('guide-ask').addEventListener('submit',askGuide);
   document.getElementById('tutor-ask').addEventListener('submit',saveTutorAsk);
@@ -2657,7 +2776,7 @@ function start(data){
   bootUpdates(); go(view,true);
   try{ history.replaceState({view:currentView()},''); }catch(e){}
   window.addEventListener('popstate',e=>{ const d=document.querySelector('dialog[open]'); if(d) d.close(); if(e.state&&VIEWS.includes(e.state.view)) go(e.state.view,true); });
-  window.addEventListener('storage',e=>{ if(e.key===LIB&&e.newValue) adopt(e.newValue); });
+  window.addEventListener('storage',e=>{ if(e.key===LIB&&e.newValue) adopt(e.newValue); else if(e.key===AIPICK||Object.values(AIS).some(a=>a.store===e.key)){ _ai=undefined; getAI(); } });
   // a file dropped outside a drop area would replace the page
   ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')) e.preventDefault(); }));
 }

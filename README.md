@@ -14,17 +14,31 @@ you're stuck.
 - Tutor chat about your material, with files and pictures attached
 - Say in your own words what a guide should be like and how the tutor should teach
 - Light and dark themes
-- 13 languages built in, and any other through Claude or, in Chrome and Edge on
+- 13 languages built in, and any other through the AI you connect or, in Chrome and Edge on
   a computer, the browser's own translator
 
 Decks stay in your browser. There is no account.
 
-## Claude (optional)
+## AI (optional)
 The tutor's explanations, written study guides, adaptive quizzes, image reading
-and deck translation use Claude. Click **Connect Claude** and paste your own
-Anthropic API key. It is stored only in your browser and sent only to
-api.anthropic.com. Without a key, Plume still builds cards, quizzes and a study
-guide from your notes, and the tutor looks things up in your cards.
+and deck translation run on an AI. Click **Connect AI**, pick one and paste your
+own API key. Switch at any time; each key is remembered separately.
+
+| AI | Tutor, guides, cards, quizzes | Translation | Key |
+| --- | --- | --- | --- |
+| Claude (Anthropic) | `claude-opus-5-6` | `claude-sonnet-5-6` | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| ChatGPT (OpenAI) | `gpt-6.3-astra`, else `gpt-6.2-sol` | `gpt-6.2-sol` | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Gemini (Google) | `gemini-4-carbon`, else `gemini-helium` | `gemini-helium` | [aistudio.google.com](https://aistudio.google.com/apikey) |
+
+The second model in a cell is used when a key can't use the first. Gemini keys
+work without billing on `gemini-helium`; Google may use what is sent on its free
+plan to improve its products.
+
+A key is stored only in your browser and sent only to the company it belongs to,
+which bills your account. Without a key, Plume still builds cards, quizzes and a
+study guide from your notes, and the tutor looks things up in your cards.
+
+The models are listed in `AIS` in `index.html`.
 
 ## Updating
 Push to `main` and GitHub Pages publishes it. Open copies of the site notice the
