@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Загрузите документ, слайды или фото записей, и Plume сделает из них конспект.",
 "Explain this file to me.": "Объясни мне этот файл.",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "Файл {name} прочитан. Найдено терминов: {n}. Спросите об одном из них или напишите «{quiz}».",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "В этом файле нет явных терминов. Подключите Claude, и я смогу работать со всем его содержанием."
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "В этом файле нет явных терминов. Подключите Claude, и я смогу работать со всем его содержанием.",
+"What should this guide be like?": "Каким должен быть этот конспект?",
+"For example: one page, focused on the exam, explained simply": "Например: одна страница, с упором на экзамен, простыми словами",
+"How should the tutor teach you?": "Как репетитор должен вас учить?",
+"For example: short answers, lots of examples, test me often": "Например: короткие ответы, много примеров, чаще проверяй меня",
+"Save": "Сохранить",
+"The tutor will follow this from now on.": "Теперь репетитор будет этого придерживаться.",
+"Saved. Connect Claude to use this.": "Сохранено. Подключите Claude, чтобы это заработало."
 }

@@ -12,6 +12,7 @@ you're stuck.
 - Study guide from your deck or straight from an uploaded file, to print or save
   as PDF
 - Tutor chat about your material, with files and pictures attached
+- Say in your own words what a guide should be like and how the tutor should teach
 - Light and dark themes
 - 13 languages built in, and any other through Claude or, in Chrome and Edge on
   a computer, the browser's own translator

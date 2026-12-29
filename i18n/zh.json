@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "上传文档、幻灯片或笔记照片，Plume 会把它变成学习指南。",
 "Explain this file to me.": "给我讲解这个文件。",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "我已读取 {name}。找到术语：{n}。可以问我其中一个，或输入“{quiz}”。",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "我在这个文件中没有找到明确的术语。连接 Claude 后，我可以处理它的全部内容。"
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "我在这个文件中没有找到明确的术语。连接 Claude 后，我可以处理它的全部内容。",
+"What should this guide be like?": "你希望这份指南是什么样的？",
+"For example: one page, focused on the exam, explained simply": "例如：一页篇幅，侧重考试，讲解简单",
+"How should the tutor teach you?": "你希望导师怎样教你？",
+"For example: short answers, lots of examples, test me often": "例如：回答简短，多举例子，经常考我",
+"Save": "保存",
+"The tutor will follow this from now on.": "导师今后会按此教学。",
+"Saved. Connect Claude to use this.": "已保存。连接 Claude 后即可生效。"
 }

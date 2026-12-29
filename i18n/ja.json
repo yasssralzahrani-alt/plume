@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "文書、スライド、ノートの写真をアップロードすると、Plume が学習ガイドにまとめます。",
 "Explain this file to me.": "このファイルを説明して。",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "{name} を読みました。見つかった用語: {n}。どれかについて質問するか、「{quiz}」と入力してください。",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "このファイルにはっきりした用語が見つかりませんでした。Claude を接続すれば、内容全体を扱えます。"
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "このファイルにはっきりした用語が見つかりませんでした。Claude を接続すれば、内容全体を扱えます。",
+"What should this guide be like?": "どんなガイドにしますか?",
+"For example: one page, focused on the exam, explained simply": "例: 1ページで、試験対策中心、やさしい説明",
+"How should the tutor teach you?": "チューターにどう教えてほしいですか?",
+"For example: short answers, lots of examples, test me often": "例: 短い答え、例を多めに、こまめに問題を出して",
+"Save": "保存",
+"The tutor will follow this from now on.": "これからチューターはこの内容に沿って教えます。",
+"Saved. Connect Claude to use this.": "保存しました。使うには Claude を接続してください。"
 }

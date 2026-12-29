@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Bir belge, slayt ya da notlarının fotoğrafını yükle; Plume bunu çalışma rehberine dönüştürsün.",
 "Explain this file to me.": "Bu dosyayı bana açıkla.",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "{name} okundu. Bulunan terim: {n}. Birini sor ya da “{quiz}” yaz.",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Bu dosyada belirgin terim bulamadım. Claude'u bağlarsan tüm içeriğiyle çalışabilirim."
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Bu dosyada belirgin terim bulamadım. Claude'u bağlarsan tüm içeriğiyle çalışabilirim.",
+"What should this guide be like?": "Bu rehber nasıl olsun?",
+"For example: one page, focused on the exam, explained simply": "Örneğin: tek sayfa, sınava yönelik, basit anlatımlı",
+"How should the tutor teach you?": "Öğretmen sana nasıl öğretsin?",
+"For example: short answers, lots of examples, test me often": "Örneğin: kısa cevaplar, bol örnek, beni sık sık sına",
+"Save": "Kaydet",
+"The tutor will follow this from now on.": "Öğretmen bundan sonra buna uyacak.",
+"Saved. Connect Claude to use this.": "Kaydedildi. Bunu kullanmak için Claude'u bağla."
 }

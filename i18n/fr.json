@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Importez un document, des diapositives ou une photo de vos notes, et Plume en fait une fiche de révision.",
 "Explain this file to me.": "Explique-moi ce fichier.",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "J’ai lu {name}. Termes trouvés : {n}. Interrogez-moi sur l’un d’eux, ou dites « {quiz} ».",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Je n’ai pas trouvé de termes clairs dans ce fichier. Connectez Claude et je pourrai travailler sur tout son contenu."
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Je n’ai pas trouvé de termes clairs dans ce fichier. Connectez Claude et je pourrai travailler sur tout son contenu.",
+"What should this guide be like?": "Comment voulez-vous que soit cette fiche ?",
+"For example: one page, focused on the exam, explained simply": "Par exemple : une page, axée sur l’examen, expliquée simplement",
+"How should the tutor teach you?": "Comment le tuteur doit-il vous enseigner ?",
+"For example: short answers, lots of examples, test me often": "Par exemple : réponses courtes, beaucoup d’exemples, interroge-moi souvent",
+"Save": "Enregistrer",
+"The tutor will follow this from now on.": "Le tuteur suivra cela désormais.",
+"Saved. Connect Claude to use this.": "Enregistré. Connectez Claude pour l’utiliser."
 }

@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Unggah dokumen, slide, atau foto catatanmu, lalu Plume mengubahnya jadi panduan belajar.",
 "Explain this file to me.": "Jelaskan file ini kepadaku.",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "Aku sudah membaca {name}. Istilah ditemukan: {n}. Tanyakan salah satunya, atau ketik “{quiz}”.",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Aku tidak menemukan istilah yang jelas di file itu. Hubungkan Claude dan aku bisa mengolah seluruh isinya."
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Aku tidak menemukan istilah yang jelas di file itu. Hubungkan Claude dan aku bisa mengolah seluruh isinya.",
+"What should this guide be like?": "Panduan ini sebaiknya seperti apa?",
+"For example: one page, focused on the exam, explained simply": "Misalnya: satu halaman, fokus ke ujian, dijelaskan dengan sederhana",
+"How should the tutor teach you?": "Bagaimana tutor sebaiknya mengajarimu?",
+"For example: short answers, lots of examples, test me often": "Misalnya: jawaban singkat, banyak contoh, sering uji aku",
+"Save": "Simpan",
+"The tutor will follow this from now on.": "Tutor akan mengikuti ini mulai sekarang.",
+"Saved. Connect Claude to use this.": "Tersimpan. Hubungkan Claude untuk memakainya."
 }

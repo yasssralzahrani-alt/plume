@@ -219,5 +219,12 @@
 "Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "ارفع مستندًا أو شرائح عرض أو صورة لملاحظاتك، وسيحوّلها Plume إلى دليل دراسة.",
 "Explain this file to me.": "اشرح لي هذا الملف.",
 "I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "قرأت {name}. المصطلحات المكتشفة: {n}. اسألني عن أحدها، أو قل «{quiz}».",
-"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "لم أجد مصطلحات واضحة في هذا الملف. اربط Claude وسأتمكن من العمل على محتواه كاملًا."
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "لم أجد مصطلحات واضحة في هذا الملف. اربط Claude وسأتمكن من العمل على محتواه كاملًا.",
+"What should this guide be like?": "كيف تريد أن يكون هذا الدليل؟",
+"For example: one page, focused on the exam, explained simply": "مثلًا: صفحة واحدة، يركّز على الامتحان، بشرح بسيط",
+"How should the tutor teach you?": "كيف تريد أن يعلّمك المعلّم؟",
+"For example: short answers, lots of examples, test me often": "مثلًا: إجابات قصيرة، أمثلة كثيرة، اختبرني باستمرار",
+"Save": "حفظ",
+"The tutor will follow this from now on.": "سيلتزم المعلّم بهذا من الآن فصاعدًا.",
+"Saved. Connect Claude to use this.": "تم الحفظ. اربط Claude لاستخدام هذا."
 }
