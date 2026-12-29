@@ -53,6 +53,9 @@ The models are listed in `AIS` in `index.html`.
 Claude has no voice, so the device reads for it unless another connected AI is
 picked. The device also steps in when an AI's voice fails.
 
+`voice-langs.json` helps the device's voice tell which language an answer is in;
+it loads only when that voice is used.
+
 ## Updating
 Push to `main` and GitHub Pages publishes it. Open copies of the site notice the
 new version and reload themselves when nobody is in the middle of something.

@@ -1175,7 +1175,7 @@ function deleteDeck(id){
   library.decks.splice(i,1);
   if(library.activeId===id) setActive(library.decks[0]?library.decks[0].id:null);
   save(); enableNav(!!deck); refreshStats(); renderLibrary();
-  if(!deck) go('home');
+  if(currentView()!=='home') go('home');   // the page behind was about the deck that is gone
 }
 function renderLibrary(){
   const box=document.getElementById('deck-library'); if(!box) return;
@@ -1779,8 +1779,8 @@ function renderManage(){
     const row=document.createElement('div'); row.className='editrow';
     const t=document.createElement('input'); t.value=c.term; t.dir='auto'; t.placeholder=T('Term'); t.setAttribute('aria-label',T('Term')+' '+(i+1));
     const d=document.createElement('input'); d.value=c.def; d.dir='auto'; d.placeholder=T('Definition'); d.setAttribute('aria-label',T('Definition')+' '+(i+1));
-    t.addEventListener('input',()=>{deck.cards[i].term=t.value;save();});
-    d.addEventListener('input',()=>{deck.cards[i].def=d.value;save();});
+    t.addEventListener('input',()=>{c.term=t.value;save();});
+    d.addEventListener('input',()=>{c.def=d.value;save();});
     const del=document.createElement('button'); del.className='del'; del.textContent='🗑'; del.setAttribute('aria-label',T('Delete card')+' '+(i+1));
     del.onclick=()=>deleteCard(i);
     row.append(t,d,del); list.appendChild(row);
@@ -2645,7 +2645,7 @@ function openVoice(){
   document.getElementById('voice-from').innerHTML=voicesFrom().map(x=>'<option value="'+x+'">'+(x==='device'?H('This device'):AIS[x].name)+'</option>').join('');
   document.getElementById('voice-from').value=voiceFrom();
   document.getElementById('voice-auto').checked=voiceSet?voice.auto:true;
-  voiceAbout(); sampleLabel(); document.getElementById('voice-dlg').showModal();
+  voiceAbout(); sampleLabel(); document.getElementById('voice-dlg').showModal(); if(window.speechSynthesis) speechSynthesis.getVoices();   // the list is empty the first time a page asks
 }
 function voiceAbout(){
   const a=AIS[document.getElementById('voice-from').value];
@@ -2681,7 +2681,7 @@ async function say(m,want){
       try{ await playSpeech(t,from,gender,text,started); return; }
       catch(e){
         if(talk!==t) return;
-        voiceRest[from]=Date.now()+3e5; e.who=from; toast(t.playing?aiProblem(e):T('{ai}’s voice isn’t available right now, so this device is reading instead.',{ai:AIS[from].name}),7000);
+        if(!e.told) voiceRest[from]=Date.now()+3e5; e.who=from; toast(e.told?e.message:t.playing?aiProblem(e):T('{ai}’s voice isn’t available right now, so this device is reading instead.',{ai:AIS[from].name}),7000);
         if(t.playing) return;
       }
     }
@@ -2700,11 +2700,11 @@ function speakable(src){
   return d.body.textContent.replace(/\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g,(m,a,b)=>sayMath(a||b)).replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu,'')
     .split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(l=>/[\p{L}\p{N}]/u.test(l)).join('\n');
 }
-const TEX={times:'×',cdot:'×',div:'÷',pm:'±',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',to:'→',rightarrow:'→',infty:'∞',sum:'∑',int:'∫',partial:'∂',nabla:'∇',degree:'°',circ:'°',alpha:'α',beta:'β',gamma:'γ',delta:'δ',Delta:'Δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',Sigma:'Σ',tau:'τ',phi:'φ',omega:'ω',Omega:'Ω'};
+const TEX={times:'×',cdot:'×',div:'÷',pm:'±',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',to:'→',rightarrow:'→',infty:'∞',sum:'∑',int:'∫',partial:'∂',nabla:'∇',degree:'°',circ:'°',alpha:'α',beta:'β',gamma:'γ',delta:'δ',Delta:'Δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',Sigma:'Σ',tau:'τ',phi:'φ',omega:'ω',Omega:'Ω',eta:'η',kappa:'κ',nu:'ν',xi:'ξ',psi:'ψ',Phi:'Φ',Theta:'Θ',Pi:'Π',Lambda:'Λ',Gamma:'Γ',Psi:'Ψ',ldots:'…',dots:'…',cdots:'…',in:'∈',notin:'∉',subset:'⊂',cup:'∪',cap:'∩',forall:'∀',exists:'∃',Rightarrow:'⇒',implies:'⇒',iff:'⇔',leftrightarrow:'↔',leftarrow:'←',rightleftharpoons:'⇌',equiv:'≡',sim:'~',propto:'∝',ast:'×',prime:'′',angle:'∠',perp:'⊥',parallel:'∥',therefore:'∴',mp:'∓',prod:'∏',oint:'∮',hbar:'ℏ',ell:'ℓ'};
 function sayMath(t){
   const one=x=>/^[\p{L}\p{N}.]+$/u.test(x)?x:'('+x+')'; let was;
-  do{ was=t; t=t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,(m,a,b)=>one(a)+' / '+one(b)).replace(/\\sqrt\s*\{([^{}]*)\}/g,(m,a)=>'√'+one(a)).replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g,'$1').replace(/\^\{([^{}]*)\}/g,(m,a)=>'^'+one(a)).replace(/_\{([^{}]*)\}/g,' $1'); }while(t!==was);
-  return ' '+t.replace(/\^\\(?:circ|degree)/g,'°').replace(/\^2(?!\d)/g,'²').replace(/\^3(?!\d)/g,'³').replace(/\\(?:left|right|quad|qquad|displaystyle)\b|\\[,;:! ]/g,' ').replace(/\\([A-Za-z]+)/g,(m,w)=>' '+(TEX[w]||w)+' ').replace(/[{}\\$&]/g,' ').replace(/_/g,' ')+' ';
+  do{ was=t; t=t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,(m,a,b)=>one(a)+' / '+one(b)).replace(/\\sqrt\s*\{([^{}]*)\}/g,(m,a)=>'√'+one(a)).replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|ce|vec|hat|bar|dot|ddot|tilde|overline|underline|mathbb|mathcal|mathsf|boxed|overrightarrow)\s*\{([^{}]*)\}/g,'$1').replace(/\^\{([^{}]*)\}/g,(m,a)=>'^'+one(a)).replace(/_\{([^{}]*)\}/g,' $1'); }while(t!==was);
+  return ' '+t.replace(/\^\\(?:circ|degree)/g,'°').replace(/\^2(?!\d)/g,'²').replace(/\^3(?!\d)/g,'³').replace(/\\(?:left|right|big|Big|quad|qquad|displaystyle|limits)(?![A-Za-z])|\\(?:begin|end)\{\w+\*?\}(?:\{[lcr|]*\})?|\\[,;:! ]/g,' ').replace(/\\\\|&/g,', ').replace(/\\([A-Za-z]+)/g,(m,w)=>' '+(TEX[w]||w)+' ').replace(/[{}\\$&]/g,' ').replace(/_/g,' ')+' ';
 }
 /* cut at the ends of sentences, into pieces a voice can take */
 function pieces(text,max){
@@ -2716,7 +2716,7 @@ function pieces(text,max){
 
 /* ---- speech from an AI: 24 kHz, 16-bit sound that arrives in pieces and plays as it comes */
 async function playSpeech(t,who,gender,text,started){
-  const id=[who,gender,text].join('|'), have=said.get(id), got=[]; let at=0, odd=new Uint8Array(0), first=true;
+  const id=[who,gender,text].join('|'), have=said.get(id), got=[]; let at=0, odd=new Uint8Array(0), first=true, bad=null, still=0;
   if(!sound) throw new Error('no sound');
   const play=bytes=>{
     if(first&&bytes.length>44&&String.fromCharCode(...bytes.slice(0,4))==='RIFF') bytes=bytes.slice(44); first=false;
@@ -2726,11 +2726,12 @@ async function playSpeech(t,who,gender,text,started){
   };
   if(have) have.forEach(play);
   else{
-    for await(const b of SPEECH[who].speak(keyOf(who),SPEECH[who][gender],pieces(text,2000),t.ac.signal)){ if(talk!==t) return; got.push(b); play(b); }
+    try{ for await(const b of SPEECH[who].speak(keyOf(who),SPEECH[who][gender],pieces(text,2000),t.ac.signal)){ if(talk!==t) return; got.push(b); play(b); } }catch(e){ if(!got.length) throw e; bad=e; }   // what did arrive is still heard to the end
     if(!got.length) throw new Error('empty');
-    said.set(id,got); if(said.size>8) said.delete(said.keys().next().value);
+    if(!bad){ said.set(id,got); if(said.size>8) said.delete(said.keys().next().value); }
   }
-  for(let last=-1,still=0; talk===t&&sound.currentTime<at&&still<30;){ still=sound.currentTime===last?still+1:0; last=sound.currentTime; await new Promise(k=>setTimeout(k,100)); }   // gives up if the browser won't let sound play
+  for(let last=-1; talk===t&&sound.currentTime<at&&still<30;){ still=sound.currentTime===last?still+1:0; last=sound.currentTime; await new Promise(k=>setTimeout(k,100)); }   // gives up if the browser won't let sound play
+  if(talk===t&&(bad||still>=30)) throw bad||told(T('Couldn’t play the voice. Try again.'));
 }
 const unB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function* geminiSpeech(key,name,parts,signal){
@@ -2771,26 +2772,27 @@ async function* gptSpeech(key,name,parts,signal){
 }
 
 /* ---- the device's own voices */
+const STALL=5000;
 async function deviceSpeech(t,gender,text,started){
-  const syn=window.speechSynthesis, code=langOf(text), none=()=>told(T('This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.',{lang:langName(code,lang)}));
+  const syn=window.speechSynthesis, known=await getClues(), could=langsOf(text,known), code=could[0], none=()=>told(T('This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.',{lang:langName(code,lang)}));
   if(!syn) throw none();
-  let list=syn.getVoices(); for(let i=0;i<15&&!list.length&&talk===t;i++){ await new Promise(k=>setTimeout(k,100)); list=syn.getVoices(); }
-  const main=pickVoice(list,code,gender); if(list.length&&!main) throw none();
-  for(const p of text.split('\n').flatMap(l=>pieces(l,180))){
+  let list=syn.getVoices(); for(let i=0;i<30&&!list.length&&talk===t;i++){ await new Promise(k=>setTimeout(k,100)); list=syn.getVoices(); }
+  const best=x=>x.reduce((v,l)=>v||pickVoice(list,l,gender),null), main=best(could); if(list.length&&!main) throw none(); const home=scriptOf(text)||{};
+  for(const p of text.split('\n').flatMap(l=>pieces(l,/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(l)?60:180))){   // Chrome goes quiet after 15 seconds of one piece
     if(talk!==t) return;
-    const c=scriptLang(p), v=c&&c!==code&&pickVoice(list,c,gender)||main, u=t.u=new SpeechSynthesisUtterance(p);   // a line in another alphabet gets a voice that can read it
+    const own=scriptOf(p), v=own&&own.name!==home.name&&best(langsOf(p,known))||main, u=t.u=new SpeechSynthesisUtterance(p);   // a line in another alphabet gets a voice that can read it
     u.lang=v?v.lang.replace('_','-'):code; if(v){ u.voice=v; const g=genderOf(v.name); u.pitch=g===gender?1:gender==='male'?.7:g?1.4:1; } else if(gender==='male') u.pitch=.7;
     await new Promise((ok,no)=>{
-      const stall=setTimeout(()=>{ if(!syn.speaking) no(new Error('silent')); },6000), end=f=>x=>{ clearTimeout(stall); f(x); };
+      let stall=setTimeout(()=>{ no(new Error('silent')); syn.cancel(); },10000); const end=f=>x=>{ clearTimeout(stall); f(x); };   // some engines never start, others never say they finished
       t.ac.signal.addEventListener('abort',end(ok),{once:true});
-      u.onstart=()=>{ clearTimeout(stall); started(); }; u.onend=end(ok);
+      u.onstart=()=>{ clearTimeout(stall); stall=setTimeout(()=>{ syn.cancel(); ok(); },STALL+p.length*(p.length>60?200:500)); started(); }; u.onend=end(ok);
       u.onerror=end(e=>talk!==t||/^(canceled|interrupted)$/.test(e.error)?ok():/language|voice/.test(e.error)?no(none()):no(new Error(e.error)));
       syn.speak(u);
     });
   }
 }
 function pickVoice(list,code,gender){
-  const base=x=>({iw:'he',in:'id',nb:'no',nn:'no',fil:'tl',cmn:'zh',yue:'zh'}[x=x.toLowerCase().split(/[-_]/)[0]]||x), full=x=>x.toLowerCase().replace('_','-'), mine=(navigator.languages||[]).map(full);
+  const base=x=>({iw:'he',in:'id',ms:'id',nb:'no',nn:'no',fil:'tl',cmn:'zh',yue:'zh'}[x=x.toLowerCase().split(/[-_]/)[0]]||x), full=x=>x.toLowerCase().replace('_','-'), mine=(navigator.languages||[]).map(full);
   const hant=/hant/i.test(code), score=v=>{ const g=genderOf(v.name), l=full(v.lang); return (g===gender?8:g?0:3)+(/natural|neural|premium|enhanced|siri/i.test(v.name)?4:0)+(base(code)==='zh'&&hant===/tw|hk|hant/.test(l)?6:0)+(mine.includes(l)?2:0)+(v.default?1:0)-(TOYS.test(v.name)?20:0); };
   return list.filter(v=>base(v.lang)===base(code)).sort((a,b)=>score(b)-score(a))[0]||null;
 }
@@ -2803,22 +2805,23 @@ function genderOf(name){
   const w=n.split(/[^\p{L}]+/u); return w.some(x=>HERS.has(x))?'female':w.some(x=>HIS.has(x))?'male':'';
 }
 
-/* which language is this? The alphabet settles most; common words settle the ones in Latin letters. */
-const SCRIPTS=[['Arabic','ar fa ur ps sd ug ckb'],['Devanagari','hi mr ne bho mai sa'],['Cyrillic','ru uk bg sr mk be kk ky mn tg tt'],['Greek','el'],['Hebrew','he yi'],['Thai','th'],['Hangul','ko'],['Bengali','bn as'],['Tamil','ta'],['Telugu','te'],['Gujarati','gu'],['Kannada','kn'],['Malayalam','ml'],['Gurmukhi','pa'],['Oriya','or'],['Sinhala','si'],['Myanmar','my'],['Khmer','km'],['Lao','lo'],['Georgian','ka'],['Armenian','hy'],['Ethiopic','am ti'],['Thaana','dv'],['Tibetan','bo']].map(([s,l])=>[new RegExp('\\p{Script='+s+'}','gu'),l.split(' ')]);
-const COMMON=(c=>{ for(const l in c) c[l]=c[l].split(' '); return c; })({en:'the and is are of to you that it what with for this',es:'el la los las que de y en es una por con para como',fr:'le la les des est et un une il elle que pour dans vous pas ce qui',de:'der die das und ist nicht ein eine du mit für auf',pt:'o os que de e não uma para com você em do da',it:'il la di che è e non una per sono gli della con',nl:'de het een en is van je dat niet met voor',tr:'ve bir bu için ile ne çok olarak gibi değil',id:'yang dan di itu ini untuk dengan adalah kamu tidak',vi:'là và của có không một cho được trong bạn',pl:'i w nie jest się to na że do jak',sv:'och att det är som en på för inte med',da:'og at det er en på for ikke med af',no:'og at det er en på for ikke med av',fi:'ja on ei se että kun tai ovat mutta',cs:'a je to se na že v jako není',hu:'a az és egy nem hogy van ez',ro:'și este nu în cu un pe sunt care',ca:'el els que de i en és una per amb',hr:'i je u se na da za nije što',sw:'na ya wa ni kwa hii katika kama',tl:'ang ng sa mga ay na ito',af:'die en is van nie dit wat met jy',ms:'yang dan di itu ini untuk dengan ialah awak tidak'});
-const rare={}; Object.values(COMMON).flat().forEach(w=>{ rare[w]=(rare[w]||0)+1; });   // a word shared by many languages says little
-function scriptLang(t){
-  const n=re=>(t.match(re)||[]).length, latin=n(/\p{Script=Latin}/gu), han=n(/\p{Script=Han}/gu), kana=n(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu);
-  let best='', top=latin; if(han*2+kana*2>top&&han+kana){ top=han*2+kana*2; best=kana>han*.1?'ja':/^zh/.test(lang)?lang:'zh'; }
-  for(const [re,l] of SCRIPTS){ const c=n(re); if(c>top){ top=c; best=l.includes(lang)?lang:l[0]; } }
-  if(best==='ar'&&/[ٹڈڑںےہ]/.test(t)) best='ur'; else if(best==='ar'&&/[پچژگ]/.test(t)) best='fa'; else if(best==='ru'&&/[іїєґ]/i.test(t)) best='uk';
-  return best;
+/* which languages could this be, likeliest first? The alphabet settles most; for alphabets that
+   many languages share, voice-langs.json knows which letter groups are typical of each. */
+const SCRIPTS=[['Latin','en'],['Arabic','ar fa ur ps ug'],['Devanagari','hi mr ne'],['Cyrillic','ru uk be bg sr mk kk ky mn'],['Greek','el'],['Hebrew','he yi'],['Thai','th'],['Hangul','ko'],['Bengali','bn as'],['Tamil','ta'],['Telugu','te'],['Gujarati','gu'],['Kannada','kn'],['Malayalam','ml'],['Gurmukhi','pa'],['Oriya','or'],['Sinhala','si'],['Myanmar','my'],['Khmer','km'],['Lao','lo'],['Georgian','ka'],['Armenian','hy'],['Ethiopic','am ti'],['Thaana','dv'],['Tibetan','bo']].map(([name,l])=>({name,re:new RegExp('\\p{Script='+name+'}','gu'),langs:l.split(' ')}));
+let clues=null;
+function getClues(){ return clues=clues||fetch('voice-langs.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{ const o={}; for(const k in j) if(k!=='about'){ const g=new Map(); j[k][1].split('|').forEach((x,i)=>g.set(x,i)); o[k]={langs:j[k][0].split(' '),g,w:j[k][2]}; } return o; }).catch(()=>{ clues=null; return {}; }); }
+function scriptOf(t){
+  const n=re=>(t.match(re)||[]).length, han=n(/\p{Script=Han}/gu), kana=n(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu); let best=null, top=0;
+  for(const s of SCRIPTS){ const c=n(s.re); if(c>top){ top=c; best=s; } }
+  return (han+kana)*2>top?{name:'Han',langs:kana>han*.1?['ja']:[/^zh/.test(lang)?lang:'zh']}:best;
 }
-function langOf(t){
-  const s=scriptLang(t); if(s) return s;
-  const w=t.toLowerCase().split(/[^\p{L}\p{M}]+/u), here=/^[\p{Script=Latin}\P{L}]*$/u.test(nativeName(lang))?lang:'en'; let best=here, top=.6;
-  for(const c in COMMON){ const n=w.reduce((a,x)=>a+(COMMON[c].includes(x)?1/rare[x]:0),c===here?.3:0); if(n>top){ top=n; best=c; } }
-  return best;
+function langsOf(t,known){
+  const s=scriptOf(t), k=s&&known[s.name], mine=l=>l===lang||(l==='id'&&lang==='ms'); if(!s) return [lang];
+  if(!k) return s.name==='Latin'&&scriptOf(nativeName(lang)).name==='Latin'?[lang]:[...s.langs].sort((a,b)=>mine(b)-mine(a));
+  const score=k.langs.map(()=>0); let n=0, add=x=>{ const i=k.g.get(x); if(i===undefined) return; n++; for(let l=0;l<score.length;l++) score[l]+=k.w.charCodeAt(i*score.length+l)-80; };
+  for(const w of t.slice(0,4000).normalize('NFC').toLowerCase().match(/\p{L}+/gu)||[]){ const x=' '+w+' '; for(let z=1;z<4;z++) for(let i=0;i+z<=x.length;i++) if(x.slice(i,i+z)!==' ') add(x.slice(i,i+z)); if(w.length>1&&w.length<7) add(x); }
+  const list=k.langs.map((l,i)=>[l,score[i]+(mine(l)?25:0)]).sort((a,b)=>b[1]-a[1]);          // a short answer is most likely in the student's own language
+  return list.filter(x=>x[1]>list[0][1]-n*2-20).slice(0,3).map(x=>x[0]);
 }
 
 /* ---------------- translate a deck ---------------- */
