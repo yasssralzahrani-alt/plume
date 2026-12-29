@@ -12,7 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
   // MathJax renders math as self-contained SVG (no external fonts needed) so formulas work for science/math decks
-  window.MathJax={ tex:{ inlineMath:[['$','$'],['\\(','\\)']], displayMath:[['$$','$$'],['\\[','\\]']], processEscapes:true },
+  window.MathJax={ tex:{ inlineMath:[['\\(','\\)']], displayMath:[['\\[','\\]']], processEscapes:true },
     svg:{ fontCache:'none' }, options:{ enableMenu:false }, startup:{ typeset:false } };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
@@ -26,12 +26,12 @@
   /* Thea-inspired light palette (DM Sans, deep night purple on cool lavender-gray) */
   --navy:#120537; --navy-2:#1f184b;
   --panel:#171046; --panel-2:#2a2168;
-  --violet:#9a4ee0; --violet-soft:#c38ce3; --lav:#cb9ce7; --violet-100:#efe3fb;
-  --blue:#028ee1; --blue-600:#0075ff; --blue-700:#0075ff;
-  --cyan:#028ee1;
-  --ink:#120537; --muted:#6a6d85; --line:rgba(18,5,55,.12); --hairline:rgba(18,5,55,.07);
+  --violet:#7f35c9; --violet-soft:#c38ce3; --lav:#cb9ce7; --violet-100:#efe3fb;
+  --blue:#0272ba; --blue-600:#0062c4; --blue-700:#0062c4;
+  --cyan:#0272ba;
+  --ink:#120537; --muted:#5b5e76; --line:rgba(18,5,55,.12); --hairline:rgba(18,5,55,.07);
   --bg:#eef1f9; --card:#ffffff; --card-2:#f5f6fc; --surface-2:#e3e6f1; --nav-bg:#e4e8f3; --input-bg:#f3f5fa;
-  --good:#2d9c3c; --good-bg:#e8f7ec; --good-ink:#0f7a48; --bad:#e02f2f; --bad-bg:#ffe9e9; --bad-ink:#b4241f; --on-accent:#fff; --hard:#c8650a;
+  --good:#1b7a2b; --good-bg:#e8f7ec; --good-ink:#0f7a48; --bad:#c92424; --bad-bg:#ffe9e9; --bad-ink:#b4241f; --on-accent:#fff; --hard:#a85206;
   --gold:#fdbd19;
   --radius:15px; --radius-lg:24px; --radius-sm:10px; --pill:999px;
   --shadow:0 16px 40px -28px rgba(18,5,55,.34);
@@ -498,6 +498,12 @@ mjx-container[display="true"]{margin:10px 0;}
 
 /* right-to-left: formulas and code stay left-to-right */
 mjx-container,.codeblock{direction:ltr;}
+@media (max-width:620px){ .card-controls .mark-row{order:-1;flex:1 0 100%;display:grid;grid-template-columns:repeat(4,auto);gap:8px;} .card-controls .rate{padding-inline:4px;min-width:0;} .card-controls .nav-btn{width:46px;height:46px;} .card-controls+.counter{margin-top:-34px;} }
+/* long words, links, code and formulas stay inside the screen */
+.face,.term,.def,.prompt,.answer,.explain,.review-item,.row>span,.terms>*,.md,.guide-body,#guide-body,.msg,h1,h2,.dc-name{overflow-wrap:anywhere;}
+.answers{grid-template-columns:minmax(0,1fr);} .answer>span:last-child{min-width:0;max-width:100%;}
+.face>*,.q-text,.prompt,.terms>*,details>*{min-width:0;max-width:100%;}
+mjx-container:not([display]){overflow:visible;} mjx-container:not([display]) svg{max-width:100%;height:auto;} mjx-container mjx-assistive-mml{width:1px !important;height:1px !important;}   /* in a sentence: sit on the line, shrink if too wide */
 
 @media print{
   .topbar,.footer,.toolbar,.deck-switch,.note-bar,.ask-box,#toast{display:none !important;}
@@ -635,7 +641,7 @@ mjx-container,.codeblock{direction:ltr;}
     </div>
     <div class="progressbar"><i id="cards-progress"></i></div>
     <div class="card-stage">
-      <div class="flashcard" id="flashcard" onclick="flip()">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0" onclick="flip()">
         <div class="face face-front">
           <span class="tag" id="card-status"></span>
           <div class="term" id="card-term" dir="auto"></div>
@@ -936,7 +942,7 @@ function refreshText(){
   const v=currentView();
   if(v==='home') renderLibrary(); else if(v==='cards'){ if(deck) renderCard(); } else if(v==='manage') renderManage();
   else if(v==='progress') renderProgress(); else if(v==='guide') renderGuide(); else if(v==='tutor') renderChat();
-  else if(v==='quiz'){ if(!document.getElementById('quiz-config').classList.contains('hidden')) showQuizConfig(); else if(!document.getElementById('quiz-results').classList.contains('hidden')) quizResults(); }
+  else if(v==='quiz'){ if(!document.getElementById('quiz-config').classList.contains('hidden')) showQuizConfig(); else if(!document.getElementById('quiz-results').classList.contains('hidden')) quizResults(); else if(quiz&&!quiz.locked) renderQuestion(); else if(quiz) quizLabels(); }
 }
 function packStore(code,p){ try{ localStorage.setItem('plume.i18n.'+code,JSON.stringify(p)); }catch(e){} }
 function packCached(code){ try{ return JSON.parse(localStorage.getItem('plume.i18n.'+code)); }catch(e){ return null; } }
@@ -1046,32 +1052,57 @@ function save(){
   }
 }
 function load(){
+  let raw=null; const fresh=()=>({decks:[],activeId:null,streak:0,lastDay:null});
   try{
-    const raw=localStorage.getItem(LIB);
-    if(raw){ library=JSON.parse(raw); }
+    raw=localStorage.getItem(LIB);
+    if(raw) library=JSON.parse(raw);
     else{
       const old=localStorage.getItem(OLD);
       if(old){ const d=JSON.parse(old); d.id=d.id||uid(); d.created=Date.now(); library={decks:[d],activeId:d.id,streak:0,lastDay:null}; }
     }
-  }catch(e){ library={decks:[],activeId:null,streak:0,lastDay:null}; }
-  if(!Array.isArray(library.decks)) library.decks=[];
-  if(library.streak==null) library.streak=0;
-  library.decks.forEach(ensureDeck);
-  setActive(library.activeId || (library.decks[0]&&library.decks[0].id) || null);
+  }catch(e){ library=fresh(); if(raw) try{ localStorage.setItem(LIB+'.damaged',raw); }catch(_){} }   // keep a copy of what couldn't be read
+  if(!library||typeof library!=='object'||Array.isArray(library)) library=fresh();
+  tidyLibrary(library);
+  setActive(library.decks.some(d=>d.id===library.activeId)?library.activeId:(library.decks[0]&&library.decks[0].id)||null);
   save();
+}
+function tidyLibrary(l){
+  l.decks=(Array.isArray(l.decks)?l.decks:[]).filter(d=>d&&typeof d==='object');
+  l.streak=Math.max(0,Math.floor(+l.streak)||0); tidyChat(l); l.decks.forEach(ensureDeck); return l;
+}
+function tidyChat(o){ if(o.chat) o.chat=Array.isArray(o.chat)?o.chat.filter(m=>m&&typeof m.content==='string'&&(m.role==='user'||m.role==='assistant')):[]; ['guide','source','guideAsk','tutorAsk'].forEach(k=>{ if(o[k]!=null&&typeof o[k]!=='string') delete o[k]; }); }
+/* another tab saved: take its changes over, keeping this tab's objects because running work points at them */
+function adopt(raw){
+  let n; try{ n=JSON.parse(raw); }catch(e){ return; } if(!n||!Array.isArray(n.decks)) return; tidyLibrary(n);
+  const into=(o,x,keep)=>{ Object.keys(o).forEach(k=>{ if(!(k in x)&&!keep.includes(k)) delete o[k]; }); Object.keys(x).forEach(k=>{ if(!keep.includes(k)) o[k]=x[k]; }); };
+  const talking=chatAbort?['chat']:[];
+  const decks=n.decks.map(x=>{ const o=library.decks.find(d=>d.id===x.id); if(!o) return x;
+    x.cards=x.cards.map(c=>{ const was=o.cards.find(y=>y.id===c.id); if(!was) return c; into(was,c,[]); return was; }); into(o,x,talking); return o; });
+  into(library,n,['activeId','decks',...talking]); library.decks=decks;
+  const v=currentView(), lost=deck&&!decks.includes(deck);
+  if(lost||!deck) setActive(lost||decks.length?(decks[0]&&decks[0].id)||null:null);
+  enableNav(!!deck); refreshStats();
+  if(lost&&!['home','create'].includes(v)) go('home');
+  else if(v==='home') renderLibrary(); else if(v==='progress') renderProgress(); else if(v==='guide'&&!guideBusy) renderGuide(); else if(v==='tutor'&&!chatAbort) renderChat();
+  else if(v==='manage'&&!document.getElementById('view-manage').contains(document.activeElement)) renderManage();
+  else if(v==='cards'){ studyList=studyList.filter(id=>deck.cards.some(c=>c.id===id)); idx=Math.min(idx,Math.max(0,studyList.length-1)); if(!flipped) renderCard(); }
 }
 function ensureDeck(d){
   if(!d.id) d.id=uid();
   if(!d.created) d.created=Date.now();
-  if(!Array.isArray(d.cards)) d.cards=[];
+  d.name=String(d.name||'').trim()||T('Study set'); tidyChat(d);
+  d.cards=(Array.isArray(d.cards)?d.cards:[]).filter(c=>c&&typeof c==='object');
   d.cards.forEach(ensureCard);
 }
 function ensureCard(c){
+  ['term','def'].forEach(k=>{ c[k]=c[k]==null?'':String(c[k]); });
+  ['box','seen','correct','lapses'].forEach(k=>{ if(c[k]!=null) c[k]=Math.max(0,Math.floor(+c[k])||0); });
   if(!c.id) c.id=uid();
   if(c.box==null) c.box = c.status==='known'?4 : c.status==='review'?1 : 0;
   if(c.seen==null) c.seen = (c.status&&c.status!=='new')?1:0;
   if(c.correct==null) c.correct=0;
   if(c.lapses==null) c.lapses=0;
+  c.box=Math.min(5,c.box); c.correct=Math.min(c.correct,c.seen);
   if(!c.status) c.status='new';
   syncStatus(c);
 }
@@ -1079,22 +1110,22 @@ function syncStatus(c){ c.status = c.box>=4 ? 'known' : c.seen>0 ? 'review' : 'n
 function setActive(id){ library.activeId=id; deck=library.decks.find(d=>d.id===id)||null; }
 
 /* ---------------- study streak ---------------- */
+/* days in a row, back to 0 once a whole day is missed */
+function curStreak(){ const y=new Date(); y.setDate(y.getDate()-1); return [todayKey(),y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate()].includes(library.lastDay)?library.streak||0:0; }
 function touchStreak(){
   const t=todayKey();
   if(library.lastDay===t) return;
-  const y=new Date(); y.setDate(y.getDate()-1);
-  const yKey=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
-  library.streak = library.lastDay===yKey ? (library.streak||0)+1 : 1;
+  library.streak=curStreak()+1;
   library.lastDay=t; save();
 }
 
 /* ---------------- deck library management ---------------- */
 function activeStats(d){
   d=d||deck; if(!d) return {total:0,mastered:0,learning:0,acc:0};
-  const total=d.cards.length;
-  const mastered=d.cards.filter(c=>c.box>=4).length;
-  const learning=d.cards.filter(c=>c.box<4&&c.seen>0).length;
-  const seen=d.cards.reduce((s,c)=>s+c.seen,0), corr=d.cards.reduce((s,c)=>s+c.correct,0);
+  const cards=d.cards.filter(c=>c.term&&c.def), total=cards.length;   // half-written cards can't be studied, so they don't count
+  const mastered=cards.filter(c=>c.box>=4).length;
+  const learning=cards.filter(c=>c.box<4&&c.seen>0).length;
+  const seen=cards.reduce((s,c)=>s+c.seen,0), corr=cards.reduce((s,c)=>s+c.correct,0);
   return {total,mastered,learning,acc:seen?Math.round(corr/seen*100):0};
 }
 function switchDeck(id){ setActive(id); save(); enableNav(!!deck); refreshStats(); }
@@ -1141,61 +1172,94 @@ function renderDeckSwitch(){
 /* Smart multi-strategy extractor: auto-detects the format of whatever
    notes you paste or upload (term-definition lines, markdown headings,
    glossary/colon lists, "X is Y" prose) and pulls out flashcards. */
-function clean(s){
-  return (s||'').replace(/\s+/g,' ')
-    .replace(/^[\s>*_`"'“”\-–—•·]+|[\s*_`"'“”]+$/g,'')
-    .replace(/\*\*/g,'').replace(/[,;:]\s*$/,'').trim();
+/* tidy one side of a card: only marks that wrap or start it go, so "-273 °C", "2**3" and "x_" survive */
+function clean(s,isDef){
+  s=(s||'').replace(/\s+/g,' ').trim().replace(/\*\*(?=\S)(.+?\S|\S)\*\*(?!\*)/g,'$1');
+  for(let t='';t!==s;){ t=s; s=s.replace(/^(["*_`])([^"*_`]+)\1$/,'$2').replace(/^“([^“”]+)”$/,'$1').trim(); }
+  return s.replace(isDef?/\s*,$/:/\s*[,;:]$/,'').trim();
 }
+const BULLET=/^\s*(?:[-–—•·*▪◦‣>]\s+)+/, NUMBER=/^\s*\d{1,3}[.)]\s+(?=\S)/;
 function normKey(s){ s=(s||'').toLowerCase(); return s.replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim() || s.replace(/\s+/g,' ').trim(); }
-function dedupe(cards){
-  const seenTerm=new Set(), seenPair=new Set(), out=[];
+/* what makes two cards the same: case only matters in short terms (m and M, Na and Na+), symbols always (C, C++, C#) */
+function cardKey(s){ s=String(s||'').normalize('NFC').replace(/\s+/g,' ').trim(); return s.length>3?s.toLowerCase():s; }
+const MAX_CARDS=1000;
+function dedupe(cards){   // a term listed twice with different meanings keeps both on one card
+  const seen=new Map(), out=[];
   for(const c of cards){
     if(!c.term||!c.def) continue;
-    const tk=normKey(c.term), pk=tk+'||'+normKey(c.def);
-    if(seenTerm.has(tk)||seenPair.has(pk)) continue;
-    seenTerm.add(tk); seenPair.add(pk); out.push(c);
+    const k=cardKey(c.term), was=seen.get(k);
+    if(!was){ const n={term:c.term,def:c.def,keys:new Set([cardKey(c.def)])}; seen.set(k,n); out.push(n); }
+    else if(!was.keys.has(cardKey(c.def))){ was.keys.add(cardKey(c.def)); was.def+='; '+c.def; }
   }
-  return out.slice(0,120);
+  return out.slice(0,MAX_CARDS).map(c=>({term:c.term,def:c.def}));
 }
 // a table's own header row ("Term | Definition") is not a card
-const HEAD_T=/^(terms?|words?|vocabulary|concepts?|names?|front|questions?|keywords?|t[ée]rminos?|termes?|termos?|begriffe?|(ال)?(مصطلح|كلمة|مفهوم))$/i, HEAD_D=/^(definitions?|meanings?|descriptions?|back|answers?|explanations?|translations?|definici[oó]n|d[ée]finition|defini[çc][ãa]o|(ال)?(تعريف|معنى|شرح))$/i;
+const HEAD_T=/^(terms?|words?|vocabulary|concepts?|names?|front|questions?|q|keywords?|t[ée]rminos?|termes?|termos?|begriffe?|(ال)?(مصطلح|كلمة|مفهوم))$/i, HEAD_D=/^(definitions?|meanings?|descriptions?|back|answers?|a|explanations?|translations?|definici[oó]n|d[ée]finition|defini[çc][ãa]o|(ال)?(تعريف|معنى|شرح))$/i;
 /* tables with three or more columns: carry the column titles into each answer ("Symbol: H, Number: 1") */
 function labelTables(lines){
-  const cells=lines.map(l=>/\t/.test(l)?l.trim().split(/\t+/).map(c=>c.trim()):null), out=lines.slice();
-  for(let i=0;i<lines.length;i++){
-    if(!cells[i]||cells[i].length<3) continue;
-    let j=i; while(cells[j+1]&&cells[j+1].length===cells[i].length) j++;
+  const out=lines.slice(), label=(head,b)=>b[0]+'\t'+b.slice(1).map((c,k)=>c&&(head[k+1]?head[k+1]+': '+c:c)).filter(Boolean).join(', ');
+  // markdown tables: | a | b | over a |---|---| line
+  const pipe=l=>/^\s*\|.*\|\s*$/.test(l)?l.trim().slice(1,-1).split(/(?<!\\)\|/).map(c=>c.replace(/\\\|/g,'|').trim()):null;
+  for(let i=0;i<out.length;i++){
+    let row=pipe(out[i]); if(!row) continue;
+    const head=out[i+1]&&/^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/.test(out[i+1])?row:null; let j=i;
+    if(head){ out[i]=out[i+1]=''; j=i+2; }
+    while(j<out.length&&(row=pipe(out[j]))){ out[j]=head&&row.length>2?label(head,row):row.filter(Boolean).join('\t'); j++; }
+    i=j;
+  }
+  const cells=out.map(l=>/\t/.test(l)?l.split('\t').map(c=>c.trim()):null);
+  for(let i=0;i<out.length;i++){
+    if(!cells[i]) continue;
+    let n=cells[i].length, j=i;
+    const same=k=>cells[k]&&(cells[k].length===n||(k===out.length-1&&cells[k].length<n&&cells[k].length>1&&!cells[i].includes('')));
+    // tabs used for spacing, not columns: drop the blanks
+    if(cells[i].includes('')){ cells[i]=cells[i].filter(Boolean); n=cells[i].length; }
+    if(n<3) continue;
+    while(same(j+1)) j++;
     const head=cells[i], body=cells.slice(i+1,j+1);
     // the first row holds titles if it has no numbers while a column under it is all numbers, or if it says so
-    const titles=body.length>1&&head.every(c=>c.length<=30&&!/\p{N}/u.test(c))&&(HEAD_T.test(head[0])||head.some((c,k)=>body.every(b=>/^[^\p{L}]*\p{N}/u.test(b[k]))));
-    if(titles){ out[i]=''; body.forEach((b,n)=>{ out[i+1+n]=b[0]+'\t'+b.slice(1).map((c,k)=>head[k+1]+': '+c).join(', '); }); }
+    const titles=body.length>1&&head.every(c=>c.length<=30&&!/\p{N}/u.test(c))&&(HEAD_T.test(head[0])||head.some((c,k)=>k&&body.every(b=>/^[^\p{L}]*\p{N}/u.test(b[k]||''))||(!k&&body.every(b=>/^[^\p{L}]*\p{N}/u.test(b[k]||'')))));
+    if(titles){ out[i]=''; body.forEach((b,m)=>{ out[i+1+m]=b[0]?label(head,b):''; }); }
     i=j;
   }
   return out;
 }
-// 1) one pair per line via an explicit delimiter
+// 0) "Q: …" then "A: …", in the languages Plume speaks
+const QA_Q=/^(?:Q|Question|Pregunta|Pergunta|Frage|Soru|Pertanyaan|Вопрос|سؤال|السؤال|س|سوال|प्रश्न|问题|问|問題|問|質問)\s*\d*\s*[:：.)]\s*(.+)$/i, QA_A=/^(?:A|Ans|Answer|R|Respuesta|Resposta|Réponse|Antwort|Cevap|Jawaban|Ответ|جواب|الجواب|الإجابة|ج|उत्तर|答案|答|回答)\s*\d*\s*[:：.)]\s*(.*)$/i;
+function byQA(lines){
+  const cards=[]; let q=null, a=null;
+  const flush=()=>{ if(q&&a&&a.length){ const term=clean(q), def=clean(a.join(' '),true); if(term&&def&&term.length<=300) cards.push({term,def}); } q=a=null; };
+  lines.forEach(l=>{ const t=l.trim().replace(BULLET,'').replace(NUMBER,'').replace(/^\*\*([^*]+)\*\*/,'$1'); let m;
+    if(m=t.match(QA_Q)){ flush(); q=m[1]; }
+    else if(q&&!a&&(m=t.match(QA_A))) a=m[1]?[m[1]]:[];
+    else if(!t){ if(a&&a.length) flush(); }
+    else if(a) a.push(t); else if(q) q+=' '+t; });
+  flush(); return cards;
+}
+// 1) one pair per line via an explicit delimiter. When a line has several, the one the notes use most decides.
+const DELIMS=[/\s::\s/, /\s*\|\s*/, /\s+[–—-]\s+/, /:(?!\/\/)(?<!\d:(?=\d))/];
 function byDelimiter(lines){
-  const cards=[];
+  const cards=[], rows=[], votes=DELIMS.map(()=>0);
   lines.forEach(l=>{
-    const line=l.trim().replace(/\uFF1A/g,':').replace(/^\d{1,3}[.)]\s+(?=\S)/,''); if(!line) return;   // full-width colon (Chinese, Japanese)
-    if(/^#{1,6}\s/.test(line)) return;                 // skip headings here
-    let tabs=line.split(/\t+/); if(tabs.length>1&&/^[\p{N}\p{P}•]{1,4}$/u.test(tabs[0].trim())) tabs=[tabs.slice(1).join(' ')];   // "1." or a bullet, then the text
-    let parts=tabs.length>1?[tabs[0],tabs.slice(1).join(', ')]:tabs[0].split(/\s+[–—-]\s+|\s*\|\s*|\s::\s/);
-    if(parts.length<2){
-      const ci=line.indexOf(':');
-      if(ci>0 && ci<70 && !/^https?$/i.test(line.slice(0,ci).trim())) parts=[line.slice(0,ci),line.slice(ci+1)];
-    }
-    if(parts.length>=2){
-      const term=clean(parts[0]), def=clean(parts.slice(1).join(' '));
-      if(term && def && term.length<=90 && !(HEAD_T.test(term)&&HEAD_D.test(def))) cards.push({term,def});
-    }
+    if(/^\s*#{1,6}\s/.test(l)) return;                 // headings aren't pairs
+    let line=l.replace(/\uFF1A/g,':').replace(BULLET,'').replace(NUMBER,'').replace(/\s+$/,''); if(!line.trim()) return;   // full-width colon (Chinese, Japanese)
+    let tabs=line.split('\t').map(x=>x.trim()).filter(Boolean); if(tabs.length>1&&/^[\p{N}\p{P}•]{1,4}$/u.test(tabs[0])&&/^(\p{N}+[.)]|\p{P}|•)$/u.test(tabs[0])) tabs=[tabs.slice(1).join(' ')];   // "1." or a bullet, then the text
+    if(tabs.length>1){ rows.push({parts:[tabs[0],tabs.slice(1).join(', ')]}); return; }
+    line=tabs[0]; const at=DELIMS.map((d,k)=>{ const m=line.match(d); return m&&m.index>0&&m.index<(k===3?70:91)&&line.slice(m.index+m[0].length).trim()?m:null; });
+    at.forEach((m,k)=>{ if(m) votes[k]++; }); rows.push({line,at});
+  });
+  const order=DELIMS.map((d,k)=>k).sort((a,b)=>votes[b]-votes[a]||a-b);
+  rows.forEach(r=>{
+    let parts=r.parts; if(!parts){ const k=order.find(k=>r.at[k]); if(k==null) return; const m=r.at[k]; parts=[r.line.slice(0,m.index),r.line.slice(m.index+m[0].length)]; if(k===1) parts[1]=parts[1].split(/\s*\|\s*/).filter(Boolean).join(', '); }
+    const term=clean(parts[0]), def=clean(parts[1],true);
+    if(term && def && term.length<=90 && !(HEAD_T.test(term)&&HEAD_D.test(def))) cards.push({term,def});
   });
   return cards;
 }
 // 2) a heading (markdown #, **bold**, or a short "Title:" line) + the text under it
 function byBlocks(lines){
   const cards=[]; let term=null, buf=[];
-  const flush=()=>{ if(term){ const def=clean(buf.join(' ')); if(def&&def.length>=2) cards.push({term:clean(term),def}); } term=null; buf=[]; };
+  const flush=()=>{ if(term){ const def=clean(buf.map(x=>x.replace(BULLET,'')).join(' '),true); if(def) cards.push({term:clean(term),def}); } term=null; buf=[]; };
   const isHeading=t=>{
     if(/^#{1,6}\s+\S/.test(t)) return true;
     if(/^\*\*[^*]+\*\*:?$/.test(t)) return true;
@@ -1219,10 +1283,10 @@ function byVocab(lines){
   const re=new RegExp('^([A-Za-z][A-Za-z \\-\\u2019\\x27]{0,38}?)\\s+(?:\\((' +POS+ ')\\.?\\)|(' +POS+ ')\\.)\\s+(.{2,})$','i');
   const cards=[];
   lines.forEach(l=>{
-    const t=l.trim().replace(/^[-*\u2022\s]+/,'');
+    const t=l.replace(BULLET,'').replace(NUMBER,'').trim();
     const m=t.match(re);
     if(m){
-      const term=clean(m[1]); const pos=(m[2]||m[3]).toLowerCase(); const def=clean(m[4]);
+      const term=clean(m[1]); const pos=(m[2]||m[3]).toLowerCase(); const def=clean(m[4],true);
       if(term && def && term.length<=40){ cards.push({term, def:'('+pos+'.) '+def}); }
     }
   });
@@ -1234,21 +1298,22 @@ function byProse(text){
   const sentences=[];
   text.split(/\n+/).forEach(block=>{ block.trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"“])/).forEach(s=>{ if(s.trim()) sentences.push(s); }); });
   sentences.forEach(s=>{
-    const line=s.trim().replace(/^[-*•\d.)\s]+/,'');
-    const m=line.match(/^(.{2,60}?)\s+(?:is|are|means|refers to|describes|is defined as|is called)\s+(.{4,})$/i);
-    if(m){ const term=clean(m[1]); if(term && term.split(/\s+/).length<=6 && /^[\p{L}\p{N}(]/u.test(term)){ const d=clean(m[2]); cards.push({term,def:d.charAt(0).toUpperCase()+d.slice(1)}); } }   // leave the term out of its own answer
+    const line=s.replace(BULLET,'').replace(NUMBER,'').trim();
+    const m=line.match(/^(.{2,60}?)\s+(?:(?:is|are) (?:defined as|called|known as)|refers? to|is|are|means?|describes?)\s+(.{4,})$/i);
+    if(m){ const term=clean(m[1]); if(term && term.split(/\s+/).length<=6 && !/^(it|its|this|that|these|those|there|here|they|he|she|we|you|i|what|who|which|how|why|when|where|if|one|some)\b/i.test(term) && /^[\p{L}\p{N}(]/u.test(term)){ const d=clean(m[2],true); cards.push({term,def:d.charAt(0).toUpperCase()+d.slice(1)}); } }   // leave the term out of its own answer
   });
   return cards;
 }
 function parseNotes(text){
   if(!text || !text.trim()) return [];
   const lines=text.replace(/\r/g,'').split('\n');
+  const q=byQA(lines);           if(q.length>=2) return dedupe(q);
   const d=byDelimiter(labelTables(lines));   if(d.length>=3) return dedupe(d);
   const v=byVocab(lines);       if(v.length>=2) return dedupe(v);
   const b=byBlocks(lines);      if(b.length>=3) return dedupe(b);
   const p=byProse(text);        if(p.length>=3) return dedupe(p);
   // nothing cleared the bar — return the richest attempt so a few cards still work
-  return dedupe([d,v,b,p,d.concat(v,b,p)].sort((a,b)=>b.length-a.length)[0]||[]);
+  return dedupe([q,d,v,b,p,d.concat(v,b,p)].sort((a,b)=>b.length-a.length)[0]||[]);
 }
 
 /* ---------------- AI (optional) ----------------
@@ -1296,6 +1361,7 @@ function apiSampler(key){
         else if(d.type==='error'){ const e=new Error((d.error&&d.error.message)||'stream error'); e.status=d.error&&d.error.type==='overloaded_error'?529:500; throw e; }
       }
     }
+    if(!stop) throw new Error('cut off');   // the connection dropped before the answer was complete
     if(stop==='refusal'){ const e=new Error('refusal'); e.refusal=true; throw e; }
     return { text, truncated: stop!=='end_turn' };
   }
@@ -1306,14 +1372,15 @@ function apiSampler(key){
 /* phone photos are bigger than the API accepts, and some formats aren't accepted at all */
 async function fitImage(blob,keep){
   if(blob.size<(keep||3e6) && /^image\/(png|jpeg|webp|gif)$/.test(blob.type)) return blob;
-  const bmp=await createImageBitmap(blob), k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+  const bmp=await createImageBitmap(blob).catch(()=>{ throw told(T('Couldn’t read that file. Try another format, or paste the text.')); }), k=Math.min(1,2000/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
-  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);   // see-through pictures would turn black
+  g.drawImage(bmp,0,0,c.width,c.height);
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('image')),'image/jpeg',.88));
 }
 /* say what went wrong in words a student can act on */
 function aiProblem(e){
-  const st=e&&e.status, m=(e&&e.message)||'';
+  const st=e&&e.status, m=(e&&e.message)||''; if(e&&e.told) return m;
   if(e&&e.refusal) return T('Claude declined to answer that one.');
   if(st===401||st===403) return T('Anthropic didn’t accept your key. Check it and connect again.');
   if(/credit|billing/i.test(m)) return T('Your Anthropic account is out of credit. Add some in the Anthropic console.');
@@ -1367,10 +1434,15 @@ async function saveKey(e){
 function disconnectKey(){ try{ localStorage.removeItem(AIKEY); }catch(e){} _ai=undefined; aiCaps.images=false; document.getElementById('key-dlg').close(); getAI().then(()=>{ reflectAI(); toast(T('Claude is disconnected. Your key was removed from this browser.')); refreshText(); }); }
 function parseLooseJSON(t){
   if(!t) return null;
-  try{ return JSON.parse(t); }catch(e){}
-  const m=t.match(/[\[{][\s\S]*[\]}]/); if(m){ try{ return JSON.parse(m[0]); }catch(e){} }
-  return null;
+  const read=x=>{ for(const y of [x,x.replace(/\\(?!["\\\/bfnrtu])|\\u(?![0-9a-f]{4})/gi,m=>'\\'+m)]) try{ return JSON.parse(y); }catch(e){} };   // formulas written with single backslashes
+  let v=read(t); if(v!==undefined) return v;
+  const m=t.match(/[\[{][\s\S]*[\]}]/); if(!m) return null;
+  v=read(m[0]); if(v!==undefined) return v;
+  if(m[0][0]==='[') v=read(m[0].slice(0,m[0].lastIndexOf('}')+1)+']');   // a list cut off part-way: keep the finished entries
+  return v===undefined?null:v;
 }
+/* "\frac" or "\times" that JSON read as a control character, put back */
+function fixTex(s){ return String(s==null?'':s).replace(/\f/g,'\\f').replace(/[\b]/g,'\\b').replace(/\$[^$]*\$/g,m=>m.replace(/\t(?=[a-z])/g,'\\t').replace(/\r(?=[a-z])/g,'\\r').replace(/\n(?=(u|e|eq|abla|otin|i)\b)/g,'\\n')); }
 async function aiJSON(input, opts){       // throws when Claude can't answer
   const s=await getAI(); if(!s) return null;
   aiBusy++;
@@ -1380,7 +1452,7 @@ async function aiJSON(input, opts){       // throws when Claude can't answer
 /* same, but remembers the failure in aiErr so the caller can fall back and still explain */
 async function tryJSON(input, opts){ aiErr=null; try{ const v=await aiJSON(input,opts); if(v==null) aiErr=new Error('no json'); return v; }catch(e){ aiErr=e; return null; } }
 /* generate cards from text and/or images with Claude */
-function softClean(s){ return String(s==null?'':s).replace(/^\s+|\s+$/g,'').replace(/^["“”']+|["“”']+$/g,'').trim(); }
+function softClean(s){ return fixTex(s).trim().replace(/^"([^"]+)"$|^“([^“”]+)”$/,'$1$2').trim(); }
 async function aiCards(text, images){
   const s=await getAI(); if(!s) return null;
   const guide='You convert study material from ANY subject into flashcards. Return ONLY a JSON array of objects '+
@@ -1398,10 +1470,8 @@ async function aiCards(text, images){
   const val=await tryJSON([{role:'user',content}], opts);
   const arr = Array.isArray(val) ? val : (val && Array.isArray(val.cards) ? val.cards : null);
   if(!arr) return null;
-  const seen=new Set(), out=[];
-  arr.forEach(c=>{ const term=softClean(c.term||c.front||c.q), def=softClean(c.def||c.definition||c.back||c.a);
-    const k=normKey(term); if(term&&def&&!seen.has(k)){ seen.add(k); out.push({term,def}); } });
-  return out.slice(0,120);
+  const first=(...a)=>softClean(a.find(x=>x!=null&&x!==''));
+  return dedupe(arr.filter(c=>c&&typeof c==='object').map(c=>({term:first(c.term,c.front,c.question,c.q),def:first(c.def,c.definition,c.back,c.answer,c.a)})));
 }
 /* a pool of adaptive questions at difficulty levels 1(recall) 2(apply) 3(stretch) */
 async function aiQuizPool(cards, count){
@@ -1417,9 +1487,13 @@ async function aiQuizPool(cards, count){
   const val=await tryJSON([{role:'user',content:guide+(deck&&deck.source?'\n\nSOURCE NOTES (reference only):\n'+deck.source:'')+'\n\nFLASHCARDS:\n'+JSON.stringify(list)}], {modelTier:'complex', cache:true});
   const arr=Array.isArray(val)?val:(val&&Array.isArray(val.questions)?val.questions:null);
   if(!arr) return null;
-  return arr.filter(q=>q&&q.prompt&&Array.isArray(q.options)&&q.options.length>=2&&Number.isInteger(q.answer))
-    .map(q=>({level:Math.min(3,Math.max(1,q.level||1)), prompt:String(q.prompt), options:q.options.map(String),
-      answer:Math.max(0,Math.min(q.options.length-1,q.answer)), explain:q.explain?String(q.explain):'', term:q.term?String(q.term):''}));
+  return arr.map(q=>{
+    if(!q||!q.prompt||!Array.isArray(q.options)) return null;
+    const options=q.options.map(o=>fixTex(o).trim()), at=typeof q.answer==='string'&&/^[a-f]$/i.test(q.answer.trim())?q.answer.trim().toLowerCase().charCodeAt(0)-97:q.answer===''||q.answer==null?NaN:+q.answer;
+    // one right answer among different, non-empty options, or it isn't used
+    if(options.length<2||options.length>6||options.some(o=>!o)||new Set(options).size<options.length||!options[at]) return null;
+    return {level:Math.min(3,Math.max(1,Math.round(+q.level)||1)), prompt:fixTex(q.prompt), options, answer:at, explain:fixTex(q.explain), term:q.term?String(q.term):''};
+  }).filter(Boolean);
 }
 
 /* ---------------- rich file reading (office + text formats) ---------------- */
@@ -1431,53 +1505,99 @@ async function zipText(file, pickFiles, join){
   for(const n of names){ const f=zip.file(n); if(f){ const xml=await f.async('string'); parts.push(xml); } }
   return join(parts);
 }
+const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};
+function unXml(s){ return s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi,(m,h,d,n)=>{ if(n) return ENT[n]||m; const c=h?parseInt(h,16):+d; return c>0&&c<0x110000?String.fromCodePoint(c):''; }); }
+/* Word and PowerPoint text. A word can be split over several runs, so only real tabs, breaks and paragraph ends add space. */
 function xmlToText(xml){
+  xml=xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>|<w:(instrText|delText)\b[^>]*>[\s\S]*?<\/w:\1>/g,'').replace(/\s*[\r\n]\s*/g,' ');   // second copies, field codes, deleted text
   // table rows become one line each, cells separated by a TAB
-  xml=xml.replace(/<(w|a):tr[ >][\s\S]*?<\/\1:tr>/g,row=>row.replace(/<\/[wa]:p>(?=[\s\S]*?<\/[wa]:tc>)/g,' ').replace(/<\/[wa]:tc>/g,'\t').replace(/\t(<\/[wa]:tr>)$/,'$1')+'\n');
-  return xml.replace(/<\/w:p>|<\/a:p>|<\/text:p>/g,'\n')   // paragraph ends
-            .replace(/<[^>]+>/g,' ')                         // strip tags
-            .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
-            .replace(/ *\t */g,'\t').replace(/ +/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').trim();
+  xml=xml.replace(/<(w|a):tr[ >][\s\S]*?<\/\1:tr>/g,row=>row.replace(/<w:tab\/>|<[wa]:br\b[^>]*>|<\/[wa]:p>/g,' ').replace(/<\/[wa]:tc>/g,'\t').replace(/\t(<\/[wa]:tr>)$/,'$1')+'\n');
+  // headings and slide titles are marked, so the text under them can become their answer
+  const mark=(x,is)=>is?x.replace(/<(w|a):t\b[^>]*>(?=[^<]*\S)/,'$&# '):x, pair=/\s[–—-]\s|[:：]/;
+  const words=x=>x.replace(/<[^>]+>/g,'');
+  xml=xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g,p=>mark(p,/<w:pStyle w:val="(Heading|Title|berschrift|Titre|Ttulo)/i.test(p)&&!pair.test(words(p))))
+         .replace(/<p:sp>[\s\S]*?<\/p:sp>/g,p=>mark(p,/<p:ph[^>]*type="(ctrT|t)itle"/.test(p)&&!pair.test(words(p))));
+  return unXml(xml.replace(/<w:tab\/>/g,'\t').replace(/<[wa]:br\b[^>]*>|<w:cr\/>|<\/w:p>|<\/a:p>|<\/text:p>/g,'\n').replace(/<[^>]+>/g,''))
+            .replace(/[ \u00a0]*\t[ \u00a0]*/g,'\t').replace(/[ \u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').replace(/^\s+|\s+$/g,'');
 }
-async function readDocx(file){ return xmlToText(await zipText(file, ns=>ns.filter(n=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n)), p=>p.join('\n'))); }
-async function readPptx(file){ return xmlToText(await zipText(file, ns=>ns.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>(+a.match(/\d+/))- (+b.match(/\d+/))), p=>p.join('\n'))); }
+async function readDocx(file){ return xmlToText(await zipText(file, ns=>ns.filter(n=>n==='word/document.xml'), p=>p.join('\n'))); }
+const byNumber=(a,b)=>(+a.match(/\d+/))-(+b.match(/\d+/));
+async function readPptx(file){ return xmlToText(await zipText(file, ns=>ns.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(byNumber), p=>p.join('\n'))); }
+/* how each Excel cell style shows its number: as a date, a time or a percentage */
+function xlFormats(xml){
+  const custom={}; (xml.match(/<numFmt\b[^>]*>/g)||[]).forEach(f=>{ custom[(f.match(/numFmtId="(\d+)"/)||[])[1]]=unXml((f.match(/formatCode="([^"]*)"/)||[])[1]||'').replace(/"[^"]*"|\[[^\]]*\]|\\./g,''); });
+  return (((xml.match(/<cellXfs[\s\S]*?<\/cellXfs>/)||[''])[0]).match(/<xf\b[^>]*>/g)||[]).map(x=>{
+    const id=+(x.match(/numFmtId="(\d+)"/)||[])[1]||0, c=custom[id]||'';
+    return id>=14&&id<=17||id===22||/[yd]/i.test(c)?'date':id>=18&&id<=21||/h/i.test(c)?'time':id===9||id===10||/%/.test(c)?'pct':''; });
+}
+function xlNumber(v,kind){
+  const n=+v; if(v===''||!isFinite(n)) return v;
+  const iso=kind==='date'||kind==='time'?new Date(Math.round((n-25569)*86400)*1000):null;
+  if(iso&&!isNaN(iso)&&n>=0){ const s=iso.toISOString(), t=s.slice(11,16); return kind==='time'&&n<1?t:s.slice(0,10)+(n%1?' '+t:''); }
+  return kind==='pct'?+(n*100).toPrecision(12)+'%':String(+n.toPrecision(12));
+}
 async function readXlsx(file){
-  const zip=await JSZip.loadAsync(file);
-  let shared=[]; const ssf=zip.file('xl/sharedStrings.xml');
-  if(ssf){ const xml=await ssf.async('string'); shared=(xml.match(/<t[^>]*>([\s\S]*?)<\/t>/g)||[]).map(t=>xmlToText(t)); }
-  const sheetNames=Object.keys(zip.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  const zip=await JSZip.loadAsync(file), get=async n=>{ const f=zip.file(n); return f?(await f.async('string')).replace(/<(\/?)x:/g,'<$1'):''; };
+  const text=x=>unXml((x.replace(/<rPh[\s\S]*?<\/rPh>/g,'').match(/<t\b[^>]*>[\s\S]*?<\/t>/g)||[]).map(t=>t.replace(/<[^>]+>/g,'')).join('')).replace(/\s+/g,' ').trim();
+  const shared=((await get('xl/sharedStrings.xml')).match(/<si\b[^>]*?\/>|<si\b[^>]*>[\s\S]*?<\/si>/g)||[]).map(text), kinds=xlFormats(await get('xl/styles.xml'));
   const rows=[];
-  for(const sn of sheetNames){
-    const xml=await zip.file(sn).async('string');
-    (xml.match(/<row[\s\S]*?<\/row>/g)||[]).forEach(r=>{
+  for(const sn of Object.keys(zip.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort(byNumber)){
+    const sheet=[]; let width=0;
+    ((await get(sn)).match(/<row\b[^>]*?\/>|<row\b[^>]*>[\s\S]*?<\/row>/g)||[]).forEach(r=>{
       const cells=[];
-      (r.match(/<c[^>]*>[\s\S]*?<\/c>|<c[^>]*\/>/g)||[]).forEach(c=>{
-        const isStr=/t="s"/.test(c); const v=(c.match(/<v>([\s\S]*?)<\/v>/)||[])[1];
-        if(v!=null) cells.push(isStr?(shared[+v]||''):v);
-        else { const inl=(c.match(/<t[^>]*>([\s\S]*?)<\/t>/)||[])[1]; if(inl!=null) cells.push(xmlToText(inl)); }
+      (r.match(/<c\b[^>]*?\/>|<c\b[^>]*>[\s\S]*?<\/c>/g)||[]).forEach(c=>{
+        const tag=c.match(/^<c\b[^>]*>/)[0], ref=(tag.match(/\br="([A-Z]+)\d*"/)||[])[1], type=(tag.match(/\bt="(\w+)"/)||[])[1], v=(c.match(/<v\b[^>]*>([\s\S]*?)<\/v>/)||[])[1];
+        const col=ref?[...ref].reduce((n,x)=>n*26+x.charCodeAt(0)-64,0)-1:cells.length; if(col>500) return;
+        let s=''; if(type==='s') s=shared[+v]||''; else if(type==='inlineStr') s=text(c); else if(type==='e') s=''; else if(type==='b') s=v==='1'?'TRUE':'FALSE';
+        else if(v!=null) s=type==='str'?unXml(v).replace(/\s+/g,' ').trim():xlNumber(v,kinds[+(tag.match(/\bs="(\d+)"/)||[])[1]||0]);
+        cells[col]=s;
       });
-      if(cells.length) rows.push(cells.join('\t'));
+      if(cells.some(Boolean)){ sheet.push(cells); width=Math.max(width,cells.length); }
     });
+    // leave out columns nobody filled in, and line the rest up
+    const used=Array.from({length:width},(_,k)=>k).filter(k=>sheet.some(r=>r[k]));
+    sheet.forEach(r=>rows.push(used.map(k=>r[k]||'').join('\t')));
   }
   return rows.join('\n');
 }
-function stripRtf(s){ return s.replace(/\\par[d]?/g,'\n').replace(/\\'[0-9a-f]{2}/gi,' ').replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,'').replace(/[ \t]+/g,' ').trim(); }
-function stripHtml(s){
-  const d=new DOMParser().parseFromString(s,'text/html');
-  d.querySelectorAll('script,style,noscript,svg').forEach(e=>e.remove());
-  d.querySelectorAll('tr').forEach(tr=>{ const cells=[...tr.children].map(td=>td.textContent.replace(/\s+/g,' ').trim()).filter(Boolean); tr.replaceWith(d.createTextNode('\n'+cells.join(' - ')+'\n')); });
-  d.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h=>h.replaceWith(d.createTextNode('\n# '+h.textContent.replace(/\s+/g,' ').trim()+'\n')));
-  d.querySelectorAll('li').forEach(li=>li.replaceWith(d.createTextNode('\n- '+li.textContent.replace(/\s+/g,' ').trim()+'\n')));
-  d.querySelectorAll('br').forEach(br=>br.replaceWith(d.createTextNode('\n')));
-  d.querySelectorAll('p,div,section,article,blockquote,pre,dt,dd').forEach(el=>el.append(d.createTextNode('\n')));
-  const txt=((d.body||d.documentElement||{}).textContent)||'';
-  return txt.replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').replace(/^\n+|\n+$/g,'');
+function stripRtf(s){
+  const cp=(s.match(/\\ansicpg(\d+)/)||[])[1]||'1252'; let dec; try{ dec=new TextDecoder('windows-'+cp); }catch(e){ dec=new TextDecoder('windows-1252'); }
+  const stack=[]; let out='', skip=false, uc=1, eat=0, m; const re=/\\'([0-9a-f]{2})|\\u(-?\d+) ?|\\([a-z]+)(-?\d+)? ?|\\([^a-z])|([{}])|[\r\n]+|([^\\{}\r\n]+)/gi;
+  while(m=re.exec(s)){
+    if(m[6]==='{') stack.push([skip,uc]); else if(m[6]==='}'){ [skip,uc]=stack.pop()||[false,1]; eat=0; }
+    else if(m[5]==='*') skip=true;
+    else if(m[3]){ const w=m[3].toLowerCase(); if(/^(fonttbl|colortbl|stylesheet|info|pict|header[lrf]?|footer[lrf]?|listtable|listoverridetable|themedata|object)$/.test(w)) skip=true; else if(w==='uc') uc=+m[4]||0; else if(!skip) out+=w==='par'||w==='line'||w==='row'||w==='sect'?'\n':w==='tab'||w==='cell'?'\t':w==='emdash'||w==='endash'?'–':/^[lr]quote$/.test(w)?'’':/^[lr]dblquote$/.test(w)?'"':w==='bullet'?'•':''; }
+    else if(skip) continue;
+    else if(m[2]){ out+=String.fromCharCode((+m[2]+65536)%65536); eat=uc; }
+    else if(m[1]){ if(eat) eat--; else out+=dec.decode(new Uint8Array([parseInt(m[1],16)])); }
+    else if(m[5]) out+=m[5]==='~'?' ':/[{}\\]/.test(m[5])?m[5]:'';
+    else if(m[7]){ const t=m[7].slice(Math.min(eat,m[7].length)); eat=0; out+=t; }
+  }
+  return out.replace(/\t+\n/g,'\n').replace(/ *\t */g,'\t').replace(/ {2,}/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{2,}/g,'\n').trim();
 }
-function stripSubs(s){ return s.replace(/^\d+\s*$/gm,'').replace(/^[\d:,.\->\s]+$/gm,'').replace(/<[^>]+>/g,'').replace(/\n{2,}/g,'\n').trim(); }
+function stripHtml(s){
+  const d=new DOMParser().parseFromString(s,'text/html'), one=e=>e.textContent.replace(/\s+/g,' ').trim(), put=(e,t)=>e.replaceWith(d.createTextNode(t));
+  d.querySelectorAll('script,style,noscript,svg,template,title').forEach(e=>e.remove());
+  const w=d.createTreeWalker(d.documentElement,NodeFilter.SHOW_TEXT); while(w.nextNode()) if(!w.currentNode.parentElement.closest('pre')) w.currentNode.nodeValue=w.currentNode.nodeValue.replace(/\s+/g,' ');   // line breaks in the source mean nothing
+  [...d.querySelectorAll('tr')].reverse().forEach(tr=>put(tr,'\n'+[...tr.children].map(one).join('\t').replace(/\t+$/,'')+'\n'));
+  d.querySelectorAll('dt').forEach(dt=>{ let t=one(dt), n=dt.nextElementSibling; const defs=[]; while(n&&n.tagName==='DD'){ const x=n; n=n.nextElementSibling; defs.push(one(x)); x.remove(); } put(dt,'\n'+t+(defs.length?'\t'+defs.join('; '):'')+'\n'); });
+  d.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h=>put(h,'\n# '+one(h)+'\n'));
+  d.querySelectorAll('li').forEach(li=>{ li.prepend('\n- '); li.append('\n'); });
+  d.querySelectorAll('br').forEach(br=>put(br,'\n'));
+  d.querySelectorAll('p,div,section,article,blockquote,pre,dd,ul,ol,table').forEach(el=>{ el.prepend('\n'); el.append('\n'); });
+  const txt=((d.body||d.documentElement||{}).textContent)||'';
+  return txt.replace(/[ \u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n- (?=\n)/g,'').replace(/\n{2,}/g,'\n').replace(/^\n+|\n+$/g,'');
+}
+function stripSubs(s){ return s.replace(/^\uFEFF?WEBVTT.*$/m,'').replace(/^\d+\s*$/gm,'').replace(/^[\d:,.\->\s]+$/gm,'').replace(/<[^>]+>/g,'').replace(/\n{2,}/g,'\n').trim(); }
 
 /* ---------------- routing ---------------- */
 const VIEWS=['home','create','cards','manage','quiz','guide','tutor','progress'];
-function go(view){
+function go(view,back){
+  const from=currentView();
+  if(from==='manage'&&view!=='manage'&&deck&&deck.cards.some(c=>!c.term.trim()&&!c.def.trim())){ deck.cards=deck.cards.filter(c=>c.term.trim()||c.def.trim()); save(); }
+  if(['cards','manage','quiz','progress'].includes(view)&&!deck) view='home';
+  if(view==='cards'&&!studyCards().length){ view='manage'; toast(T('This deck has no finished cards yet. Add one here.')); }
+  if(!back&&view!==from) try{ history.pushState({view},''); }catch(e){}   // so the browser's Back button moves within Plume
   VIEWS.forEach(v=>document.getElementById('view-'+v).classList.toggle('hidden', v!==view));
   document.querySelectorAll('.nav-pills button').forEach(b=>{b.classList.remove('active');b.removeAttribute('aria-current');});
   const nav=document.getElementById('nav-'+(view==='manage'?'cards':view));
@@ -1501,7 +1621,7 @@ function enableNav(on){
 /* ---------------- edit deck (CRUD) ---------------- */
 function renderManage(){
   document.getElementById('manage-meta').textContent = deck ? T('Cards: {n}',{n:deck.cards.length}) : '';
-  const ri=document.getElementById('deck-rename'); if(ri&&deck) ri.value=deck.name;
+  const ri=document.getElementById('deck-rename'); if(ri&&deck&&document.activeElement!==ri) ri.value=deck.name;
   const list=document.getElementById('edit-list'); list.innerHTML='';
   if(!deck) return;
   deck.cards.forEach((c,i)=>{
@@ -1536,12 +1656,13 @@ function renderSamples(){
     b.className='chip'; b.textContent=name+' · '+SAMPLES[name].length;
     b.onclick=()=>{
       const cards=SAMPLES[name].map(p=>({term:p[0],def:p[1]}));
-      document.getElementById('deck-name').value='';
-      commitDeck(cards, name);
+      openDeck(addDeck(name,cards));
     };
     box.appendChild(b);
   });
 }
+let hintTimer=0;
+function hintSoon(){ clearTimeout(hintTimer); hintTimer=setTimeout(updateHint,document.getElementById('notes').value.length>50000?500:60); }   // long notes take a moment to read
 function updateHint(){
   const n=parseNotes(document.getElementById('notes').value).length;
   document.getElementById('parse-hint').textContent = T('Cards found: {n}',{n});
@@ -1554,16 +1675,22 @@ const OFFICE_EXT=['docx','pptx','xlsx'];
 const OK_EXT=[...TEXT_EXT,'pdf',...OFFICE_EXT];
 const IMG_EXT=['png','jpg','jpeg','webp','gif','heic','bmp'];
 function fileExt(n){ const m=(n||'').toLowerCase().match(/\.([a-z0-9]+)$/); return m?m[1]:''; }
-function humanSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(1)+' KB'; return (b/1048576).toFixed(1)+' MB'; }
+function humanSize(b){ if(b<1024)return b+' B'; if(b<1048576)return (b/1024).toFixed(1)+' KB'; if(b<1073741824)return (b/1048576).toFixed(1)+' MB'; return (b/1073741824).toFixed(1)+' GB'; }
 function extIcon(x){ return x==='pdf'?'📕':(x==='csv'||x==='tsv'||x==='xlsx')?'📊':x==='json'?'🧩':x==='docx'?'📘':x==='pptx'?'📙':x==='img'?'🖼️':'📄'; }
 let statusIdle=true;
 function setStatus(text,kind){ const s=document.getElementById('upload-status'); s.textContent=text; statusIdle=false; s.style.color = kind==='error'?'var(--bad)':kind==='ok'?'var(--good)':kind==='busy'?'var(--violet)':'var(--muted)'; }
 function defaultStatus(force){ if(!statusIdle&&!force) return; setStatus(T('or drag, drop or paste text, a PDF, Word, PowerPoint, Excel or an image (up to 1 GB)')); statusIdle=true; }
 function renderChip(name,ext,size,state,detail){
   const box=document.getElementById('file-chips');
-  if(!name){ box.innerHTML=''; return; }
+  if(!name){ box.innerHTML=''; loadRun++; loaded=null; return; }
   const label = state==='error'?(detail||T('error')) : state==='uploading'?T('reading…') : humanSize(size)+(detail?' · '+detail:'');
-  box.innerHTML=chipHtml(name,ext,label,state,'renderChip()');
+  box.innerHTML=chipHtml(name,ext,label,state,'dropFile()');
+}
+let loadRun=0, loaded=null;     // which upload is current; what it put on the page
+function dropFile(){            // take the file's text away too, unless it has been edited
+  const n=document.getElementById('notes'), dn=document.getElementById('deck-name');
+  if(loaded&&n.value===loaded.text){ n.value=''; if(dn.value===loaded.name) dn.value=''; updateHint(); }
+  renderChip(); defaultStatus(true);
 }
 function chipHtml(name,ext,label,state,remove){
   return '<div class="filechip"><span class="fi" aria-hidden="true">'+extIcon(ext)+'</span>'+
@@ -1583,7 +1710,7 @@ async function fileText(file){
     if(ext==='pptx') return await readPptx(file);
     if(ext==='xlsx') return await readXlsx(file);
     // everything else: read as text and clean per format
-    const raw=await file.text();
+    const raw=await readText(file);
     if(raw.slice(0,4000).includes('\0')) throw bad();   // not text at all (old .doc, audio, zip…)
     if(ext==='csv') return csvToNotes(raw,',');
     if(ext==='tsv') return csvToNotes(raw,'\t');
@@ -1606,27 +1733,28 @@ function takeFiles(list,room){ const a=[...list]; if(a.length>room) toast(T('Add
 async function handleFile(file){
   if(!file) return;
   const name=file.name||'pasted file', ext=fileExt(name);
-  const isImage=isPicture(file);
+  const isImage=isPicture(file), run=++loadRun; loaded=null;
   if(file.size>MAX_SIZE){ renderChip(name,isImage?'img':ext,file.size,'error',T('too large')); setStatus(T('That file is {size}. The limit is 1 GB.',{size:humanSize(file.size)}),'error'); return; }
   const dn=document.getElementById('deck-name'); const nameFromFile=()=>{ if(!dn.value.trim()) dn.value=name.replace(/\.[^.]+$/,'').slice(0,60); };
-  const finish=(text)=>{
+  const finish=(text,cards)=>{
+    if(run!==loadRun) return;   // removed, or another file was picked meanwhile
     document.getElementById('notes').value=(text||'').trim(); updateHint();
     const n=parseNotes(text||'').length;
     renderChip(name,isImage?'img':ext,file.size,n>0?'ready':'error', T('Cards found: {n}',{n}));
     setStatus(n>0?T('Loaded {name}. Check the text above, then generate your deck.',{name})
                  :(_ai&&aiOn)?T('The file has text but no clear terms. Press “Make cards with Claude” to build them.')
                  :T('The file has text but no clear terms. Connect Claude to build cards from it, or add “term - definition” lines.'), n>0?'ok':'busy');
-    nameFromFile();
+    nameFromFile(); loaded={text:document.getElementById('notes').value,name:dn.value,cards};
   };
-  const fail=(msg)=>{ renderChip(name,isImage?'img':ext,file.size,'error',T('couldn’t read')); setStatus(msg,'error'); };
+  const fail=(msg)=>{ if(run!==loadRun) return; renderChip(name,isImage?'img':ext,file.size,'error',T('couldn’t read')); setStatus(msg,'error'); };
 
   // images → read with Claude vision (OCR + card-making)
   if(isImage){
     const ai=await getAI();
     if(!ai){ renderChip(name,'img',file.size,'error',T('needs Claude')); setStatus(T('To make cards from a picture, connect Claude above. Text, PDF, Word, PowerPoint and Excel files work without it.'),'error'); return; }
     renderChip(name,'img',file.size,'uploading'); setStatus(T('Reading the picture…'),'busy');
-    const cards=await aiCards(null,[file]);
-    if(cards&&cards.length){ finish(cards.map(c=>c.term+'\t'+c.def).join('\n')); setStatus(T('Loaded {name}. Check the text above, then generate your deck.',{name}),'ok'); }
+    const cards=await aiCards(null,[file]); if(run!==loadRun) return;
+    if(cards&&cards.length){ finish(cards.map(c=>(c.term+'\t'+c.def).replace(/\s*\n\s*/g,' ')).join('\n'),cards); setStatus(T('Loaded {name}. Check the text above, then generate your deck.',{name}),'ok'); }
     else fail(aiErr?aiProblem(aiErr):T('Couldn’t find study material in that picture. Try a clearer photo, or type the notes.'));
     return;
   }
@@ -1636,38 +1764,44 @@ async function handleFile(file){
 }
 function jsonToNotes(text){
   try{
-    const data=JSON.parse(text), pairs=[];
-    const addObj=o=>{ if(!o||typeof o!=='object')return;
-      const term=o.term||o.front||o.question||o.q||o.word||o.key||o.name;
-      const def=o.definition||o.def||o.back||o.answer||o.a||o.value||o.meaning;
-      if(term&&def) pairs.push(term+' - '+def);
+    const data=JSON.parse(text), pairs=[], flat=v=>v==null||typeof v==='object'&&!Array.isArray(v)?'':String(Array.isArray(v)?v.filter(x=>typeof x!=='object').join(', '):v).replace(/\s+/g,' ').trim();
+    const pick=(o,ks)=>{ for(const k of ks){ const v=flat(o[k]); if(v) return v; } return ''; };
+    const pair=(t,d)=>{ t=flat(t); d=flat(d); if(t&&d) pairs.push(t+'\t'+d); return !!(t&&d); };
+    const walk=(x,deep)=>{
+      if(!x||typeof x!=='object'||deep>6) return;
+      if(Array.isArray(x)){ if(x.length>=2&&x.every(v=>v==null||typeof v!=='object')) pair(x[0],x.slice(1)); else x.forEach(v=>walk(v,deep+1)); return; }
+      if(pair(pick(x,['term','front','question','q','word','key','name']),pick(x,['definition','def','back','answer','a','value','meaning','translation']))) return;
+      const inner=Object.values(x).filter(v=>v&&typeof v==='object');
+      if(inner.length) inner.forEach(v=>walk(v,deep+1)); else if(!deep) Object.entries(x).forEach(([k,v])=>pair(k,v));
     };
-    if(Array.isArray(data)) data.forEach(it=>{ if(Array.isArray(it)&&it.length>=2) pairs.push(it[0]+' - '+it[1]); else addObj(it); });
-    else if(data&&typeof data==='object'){
-      if(Array.isArray(data.cards)) data.cards.forEach(addObj);
-      else Object.entries(data).forEach(([k,v])=>{ if(typeof v==='string') pairs.push(k+' - '+v); });
-    }
+    walk(data,0);
     return pairs.length?pairs.join('\n'):text;
   }catch(e){ return text; }
 }
-function splitCsv(line,delim){
-  const out=[]; let cur='', q=false;
-  for(let i=0;i<line.length;i++){ const ch=line[i];
-    if(ch==='"'){ if(q&&line[i+1]==='"'){cur+='"';i++;} else q=!q; }
-    else if(ch===delim&&!q){ out.push(cur); cur=''; }
-    else cur+=ch;
+function csvRows(text,delim){   // quoted cells may hold the delimiter, quotes and line breaks
+  const rows=[]; let row=[], cur='', q=false;
+  const cell=()=>{ row.push(cur.replace(/\s+/g,' ').trim()); cur=''; }, line=()=>{ cell(); if(row.some(Boolean)) rows.push(row); row=[]; };
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(q){ if(ch!=='"') cur+=ch; else if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; }
+    else if(ch==='"'&&!cur.trim()){ q=true; cur=''; }
+    else if(ch===delim) cell(); else if(ch==='\n') line(); else if(ch!=='\r') cur+=ch;
   }
-  out.push(cur); return out.map(s=>s.trim());
+  line(); return rows;
 }
 function csvToNotes(text,delim){
-  const rows=text.split(/\r?\n/).filter(l=>l.trim());
-  // skip a header row if it looks like "term,definition"
-  if(rows.length>1 && /^(term|word|front|question|q)\b/i.test(rows[0])) rows.shift();
-  return rows.map(line=>{
-    const p=splitCsv(line,delim);
-    if(p.length>=2 && p[0] && p[1]) return p[0]+' - '+p.slice(1).filter(Boolean).join(' ');
-    return p[0]||'';
-  }).filter(Boolean).join('\n');
+  text=text.replace(/^\uFEFF/,'').replace(/^sep=(.)\r?\n/i,(m,d)=>{ delim=d; return ''; });
+  if(delim===','){ const top=text.split('\n').slice(0,20).join('\n').replace(/"[^"]*"/g,''), n=c=>top.split(c).length; delim=[',',';','\t'].sort((a,b)=>n(b)-n(a))[0]; }   // many countries' Excel writes semicolons
+  const rows=csvRows(text,delim), width=Math.max(0,...rows.map(r=>r.length)), used=Array.from({length:Math.min(width,500)},(_,k)=>k).filter(k=>rows.some(r=>r[k]));
+  return rows.map(r=>used.map(k=>r[k]||'').join('\t').replace(/\t+$/,used.length>2?'$&':'')).join('\n');
+}
+/* text files come in several encodings; only UTF-8 can be recognised for certain */
+async function readText(file){
+  const b=new Uint8Array(await file.arrayBuffer()), as=e=>new TextDecoder(e).decode(b);
+  if(b[0]===0xFF&&b[1]===0xFE) return as('utf-16le'); if(b[0]===0xFE&&b[1]===0xFF) return as('utf-16be');
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(b); }catch(e){}
+  let high=0, letters=0; for(const c of b.subarray(0,20000)){ if(c>=0xC0) high++; if(c>=0xC0||(c|32)>=97&&(c|32)<=122) letters++; }
+  const local={ar:'windows-1256',ur:'windows-1256',fa:'windows-1256',ru:'windows-1251',uk:'windows-1251',bg:'windows-1251',el:'windows-1253',tr:'windows-1254',he:'windows-1255',zh:'gb18030',ja:'shift_jis',ko:'euc-kr'};
+  return as(high>letters*.4&&local[lang.split('-')[0]]||'windows-1252');
 }
 /* One page of PDF text → lines, with a TAB between table columns.
    PDFs hold no table structure, only words at positions, so columns are found by
@@ -1731,7 +1865,7 @@ function readPdf(file,finish,fail){
   fr.onerror=()=>fail(T('Couldn’t read that file. Try another format, or paste the text.'));
   fr.readAsArrayBuffer(file);
 }
-function setAiOn(on){ aiOn=on; _ai=undefined; if(on) getAI(); else reflectAI(); }
+function setAiOn(on){ aiOn=on; _ai=undefined; getAI().then(()=>{ reflectAI(); const v=currentView(); if(v==='tutor'&&!chatAbort) renderChat(); }); }
 function addDeck(name,cards,source){   // saved, but not opened
   name=name||T('Study set');
   if(library.decks.some(d=>d.name===name)){ let n=2; while(library.decks.some(d=>d.name===name+' '+n)) n++; name=name+' '+n; }
@@ -1741,15 +1875,16 @@ function addDeck(name,cards,source){   // saved, but not opened
   library.decks.unshift(d); return d;
 }
 function commitDeck(cards, nameHint, source, view){
-  setActive(addDeck((document.getElementById('deck-name').value.trim())||nameHint,cards,source).id);
-  idx=0; flipped=false; save(); enableNav(true); refreshStats();
+  const d=addDeck((document.getElementById('deck-name').value.trim())||nameHint,cards,source);
   document.getElementById('notes').value=''; document.getElementById('deck-name').value='';
-  renderChip(); defaultStatus(true); updateHint();
-  go(view||'cards');
+  renderChip(); defaultStatus(true); updateHint(); openDeck(d,view);
 }
+function openDeck(d,view){ setActive(d.id); idx=0; flipped=false; save(); enableNav(true); refreshStats(); go(view||'cards'); }
+/* the notes as cards; what Claude read from a picture is kept exactly unless the text was edited */
+function noteCards(){ const v=document.getElementById('notes').value; return loaded&&loaded.cards&&loaded.text===v?loaded.cards:parseNotes(v); }
 function generate(){
   const err=document.getElementById('create-err');
-  const cards=parseNotes(document.getElementById('notes').value);
+  const cards=noteCards();
   if(cards.length<3){
     // if AI is on, offer to build them instead of erroring out
     if(_ai&&aiOn&&document.getElementById('notes').value.trim().length>20){ aiGenerate(); return; }
@@ -1763,7 +1898,7 @@ function generate(){
 async function generateGuide(){
   const err=document.getElementById('create-err'), text=document.getElementById('notes').value.trim();
   err.classList.add('hidden');
-  let cards=parseNotes(text); const ai=await getAI();
+  let cards=noteCards(); const ai=await getAI();
   if(cards.length<3 && ai && text.length>20){
     const btn=document.getElementById('guide-gen-btn'), old=btn.textContent; btn.disabled=true; btn.textContent=T('Working…');
     cards=await aiCards(text,null)||cards; btn.disabled=false; btn.textContent=old;
@@ -1854,9 +1989,7 @@ function rate(level){
 }
 function renderSessionDone(){
   const s=activeStats();
-  const live=document.getElementById('card-live'); if(live) live.textContent=T('Done.');
-  if(s.mastered===s.total){ renderCard(); return; }
-  renderCard();
+  toast(T('Done.')+' '+T('{n} cards, {m} mastered',{n:s.total,m:s.mastered})); renderCard();
 }
 function shuffleDeck(){ smart=false; syncSmart(); studyList=studyCards().map(c=>c.id); for(let i=studyList.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[studyList[i],studyList[j]]=[studyList[j],studyList[i]];} idx=0; renderCard(); snap(); }
 function resetMarks(){ if(!confirm(T('Reset progress for this deck?'))) return; deck.cards.forEach(c=>{c.box=0;c.seen=0;c.correct=0;c.lapses=0;c.status='new';}); save(); refreshStats(); buildStudyList(); renderCard(); }
@@ -1879,7 +2012,7 @@ function segSet(key,id,v){ QCFG[key]=v; syncSeg(id,v); }
 function syncSeg(id,v){ document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v))); }
 function showQuizConfig(){
   qPane('config');
-  const n=validCards().length;
+  const n=validCards().length; if(QCFG.type==='adaptive'&&!(_ai&&aiOn)) QCFG.type='mc';
   document.getElementById('qconfig-sub').textContent=T('Cards to quiz from: {n}',{n});
   const counts=[['all',T('All')+' ('+n+')']]; [5,10,20].forEach(k=>{ if(n>k) counts.push([String(k),String(k)]); });
   if(QCFG.count!=='all' && !counts.find(c=>c[0]===QCFG.count)) QCFG.count='all';
@@ -1887,23 +2020,28 @@ function showQuizConfig(){
   counts.forEach(([v,lab])=>{ const b=document.createElement('button'); b.dataset.v=v; b.textContent=lab; b.setAttribute('aria-pressed',String(QCFG.count===v)); b.onclick=()=>segSet('count','qc-count',v); cc.appendChild(b); });
   syncSeg('qc-type',QCFG.type); syncSeg('qc-feedback',QCFG.feedback);
 }
-function pickDistractors(defs,n,correct){
+/* wrong options: other cards' answers, never one that is also right for this term, and never the same one twice */
+function wrongAnswers(c,all){
+  const same=s=>s.normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase(), term=cardKey(c.term);
+  const seen=new Set(all.filter(x=>cardKey(x.term)===term).map(x=>same(x.def)).concat(same(c.def)));
+  return all.filter(x=>{ const k=same(x.def); if(seen.has(k)) return false; seen.add(k); return true; }).map(x=>x.def);
+}
+function pickDistractors(pool,n,correct){
   // prefer decoys of similar length to the answer, so options look plausible
-  const pool=defs.filter(d=>d!==correct);
-  if(pool.length<=n) return shuffle(pool).slice(0,n);
+  if(pool.length<=n) return shuffle(pool.slice());
   const len=correct.length;
   const ranked=pool.map(d=>({d,score:Math.abs(d.length-len)+Math.random()*6})).sort((a,b)=>a.score-b.score);
   return shuffle(ranked.slice(0,Math.min(n+2,ranked.length)).map(x=>x.d)).slice(0,n);
 }
-function buildMC(c,defs){ const opts=shuffle([c.def,...pickDistractors(defs,Math.min(3,defs.length-1),c.def)]); return {type:'mc',term:c.term,correct:c.def,opts,id:c.id,chosen:null,correctAns:null}; }
+function buildMC(c,all){ const wrong=pickDistractors(wrongAnswers(c,all),3,c.def); if(!wrong.length) return buildTF(c,all); return {type:'mc',term:c.term,correct:c.def,opts:shuffle([c.def,...wrong]),id:c.id,chosen:null,correctAns:null}; }
 function buildTF(c,all){
   let shown=c.def;
-  if(Math.random()<0.5){ const others=all.filter(x=>x.id!==c.id && x.def!==c.def); if(others.length) shown=others[Math.floor(Math.random()*others.length)].def; }
+  if(Math.random()<0.5){ const wrong=wrongAnswers(c,all); if(wrong.length) shown=wrong[Math.floor(Math.random()*wrong.length)]; }
   return {type:'tf',term:c.term,shown,correct:c.def,correctBool:shown===c.def,id:c.id,chosen:null,correctAns:null};
 }
 function buildQuestions(cards){
-  const valid=validCards(), defs=valid.map(c=>c.def);
-  return cards.map((c,i)=>{ let type=QCFG.type; if(type==='mixed') type=(i%2===0)?'mc':'tf'; return type==='tf'?buildTF(c,valid):buildMC(c,defs); });
+  const valid=validCards();
+  return cards.map((c,i)=>{ let type=QCFG.type; if(type==='mixed') type=(i%2===0)?'mc':'tf'; return type==='tf'?buildTF(c,valid):buildMC(c,valid); });
 }
 function qPane(which){ ['config','active','results'].forEach(p=>document.getElementById('quiz-'+p).classList.toggle('hidden', p!==which)); }
 function qTotal(){ return quiz.adaptive ? quiz.count : quiz.questions.length; }
@@ -1917,21 +2055,21 @@ function serveAdaptive(){
   const src=pickByLevel(quiz.pool,quiz.used,quiz.level); if(!src) return false;
   quiz.used.add(src);
   const correct=src.options[src.answer], opts=shuffle(src.options.slice());
-  const card=validCards().find(c=>normKey(c.term)===normKey(src.term));
+  const card=validCards().find(c=>cardKey(c.term)===cardKey(src.term))||validCards().find(c=>normKey(c.term)===normKey(src.term));
   quiz.questions.push({type:'mc',aiq:true,term:src.prompt,correct,opts,id:card?card.id:null,level:src.level,explain:src.explain,chosen:null,correctAns:null});
   return true;
 }
 async function startQuiz(){
-  const valid=validCards();
-  if(valid.length<2){ document.getElementById('qconfig-sub').innerHTML='<span style="color:var(--bad)">'+H('Add at least 2 complete cards before taking a quiz.')+'</span>'; return; }
+  const valid=validCards(), d=deck;
+  if(valid.length<2||!wrongAnswers(valid[0],valid).length&&!valid.some(c=>wrongAnswers(c,valid).length)){ document.getElementById('qconfig-sub').innerHTML='<span style="color:var(--bad)">'+H('Add at least 2 complete cards before taking a quiz.')+'</span>'; return; }
   const count = QCFG.count==='all'?valid.length:Math.min(parseInt(QCFG.count,10),valid.length);
   if(QCFG.type==='adaptive' && aiOn){
     const ai=await getAI();
     if(ai){
-      const btn=document.getElementById('start-quiz-btn'); const old=btn.textContent; btn.disabled=true; btn.textContent=T('Writing your quiz…');
+      const btn=document.getElementById('start-quiz-btn'); btn.disabled=true; btn.textContent=T('Writing your quiz…');
       const base = count>=valid.length ? valid : weightedPick(valid,Math.min(valid.length,Math.max(count,12)));
       const pool=await aiQuizPool(base, Math.min(Math.max(count,9),24));
-      btn.disabled=false; btn.textContent=old;
+      btn.disabled=false; btn.textContent=T('Start quiz'); if(deck!==d||currentView()!=='quiz') return;   // they went elsewhere
       if(pool && pool.length>=Math.min(3,count)){
         quiz={adaptive:true,pool,used:new Set(),level:1,questions:[],pos:0,score:0,locked:false,feedback:QCFG.feedback,count:Math.min(count,pool.length)};
         serveAdaptive(); qPane('active'); renderQuestion(); return;
@@ -1993,10 +2131,13 @@ function choose(btn,value){
   } else {
     btns.forEach(el=>el.classList.add('locked')); btn.classList.add('chosen');
   }
+  document.getElementById('quiz-next').classList.remove('hidden'); quizLabels();
+}
+function quizLabels(){   // the parts around an answered question
   const total=qTotal();
+  document.getElementById('quiz-num').textContent=T('Question {a} of {b}',{a:quiz.pos+1,b:total});
   document.getElementById('quiz-score').textContent = quiz.feedback==='end' ? T('Answered: {a} of {b}',{a:quiz.pos+1,b:total}) : T('Score: {a} of {b}',{a:quiz.score,b:total});
-  const nb=document.getElementById('quiz-next'); nb.classList.remove('hidden');
-  nb.textContent = quiz.pos===total-1 ? T('See results') : T('Next');
+  document.getElementById('quiz-next').textContent = quiz.pos===total-1 ? T('See results') : T('Next');
 }
 function quizNext(){
   if(quiz.pos < qTotal()-1){
@@ -2029,10 +2170,11 @@ function quizResults(){
   refreshStats();
 }
 function retryMissed(){
-  const ids=new Set(quiz.questions.filter(q=>!q.correctAns&&q.id).map(q=>q.id));
-  const subset=validCards().filter(c=>ids.has(c.id));
-  if(subset.length<1){ showQuizConfig(); return; }
-  quiz={questions:buildQuestions(subset),pos:0,score:0,locked:false,feedback:quiz.feedback};
+  const cards=validCards(), again=shuffle(quiz.questions.filter(q=>!q.correctAns)).map(q=>{
+    if(q.aiq) return {...q,opts:shuffle(q.opts.slice()),chosen:null,correctAns:null};   // Claude's own questions come back as they were
+    const c=cards.find(c=>c.id===q.id); return c&&buildQuestions([c])[0]; }).filter(Boolean);
+  if(!again.length){ showQuizConfig(); return; }
+  quiz={questions:again,pos:0,score:0,locked:false,feedback:quiz.feedback};
   qPane('active'); renderQuestion();
 }
 function ring(pct){
@@ -2051,7 +2193,7 @@ function renderProgress(){
   document.getElementById('p-mastered').textContent=s.mastered;
   document.getElementById('p-learning').textContent=s.learning;
   document.getElementById('p-acc').textContent=s.acc+'%';
-  document.getElementById('p-streak').textContent=(library.streak||0);
+  document.getElementById('p-streak').textContent=curStreak();
   const pct=s.total?Math.round(s.mastered/s.total*100):0;
   document.getElementById('p-ring').innerHTML=ring(pct);
   const list=document.getElementById('master-list'); list.innerHTML='';
@@ -2073,14 +2215,15 @@ function mdHtml(src){
   let t=String(src).replace(/\r/g,'').replace(/\u0000/g,'');
   t=t.replace(/```[^\n`]*\n([\s\S]*?)(?:```|$)/g,(m,c)=>'\n'+keep('<pre class="codeblock">'+escapeHtml(c.replace(/\s+$/,''))+'</pre>')+'\n');
   t=t.replace(/`([^`\n]+)`/g,(m,c)=>keep('<code>'+escapeHtml(c)+'</code>'));
-  t=t.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)[^$\n]+?\$/g,m=>keep(escapeHtml(m)));
+  t=t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s()<>"\u0000]+)\)/g,(m,a,u)=>keep('<a href="'+escapeHtml(u)+'" target="_blank" rel="noopener">'+escapeHtml(a)+'</a>'));
+  t=mathText(t).replace(/\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)/g,m=>keep(escapeHtml(m)));
   const inl=x=>escapeHtml(x).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^\p{L}\p{N}*])\*(?!\s)([^*\n]+?)\*(?!\*)/gu,'$1<em>$2</em>');
   const out=[], lines=t.split('\n'); let para=[], list=null;
   const flush=()=>{ if(para.length){ const x=para.join('\n'); out.push(/^\u0000\d+\u0000$/.test(x.trim())&&kept[+x.trim().slice(1,-1)].startsWith('<pre')?x:'<p>'+inl(x).replace(/\n/g,'<br>')+'</p>'); para=[]; } if(list){ out.push('<'+list.tag+(list.start>1?' start="'+list.start+'"':'')+'>'+list.items.map(i=>'<li>'+inl(i)+'</li>').join('')+'</'+list.tag+'>'); list=null; } };
   for(let i=0;i<lines.length;i++){
     const l=lines[i], s=l.trim(); let m;
     if(!s){ if(list){ const n=(lines[i+1]||'').trim(); if(/^([-*•]|\d+[.)])\s/.test(n)) continue; } flush(); continue; }
-    if(m=s.match(/^(#{1,4})\s+(.*)$/)){ flush(); out.push('<h'+m[1].length+'>'+inl(m[2].replace(/\s#+$/,''))+'</h'+m[1].length+'>'); continue; }
+    if(m=s.match(/^(#{1,6})\s+(.*)$/)){ flush(); const n=Math.min(4,m[1].length); out.push('<h'+n+'>'+inl(m[2].replace(/\s#+$/,''))+'</h'+n+'>'); continue; }
     if(/^([-*_])(\s*\1){2,}$/.test(s)){ flush(); out.push('<hr>'); continue; }
     if(m=s.match(/^\**Q\s*[:：]\**\s*(.+)$/)){ // "Q: … / A: …" becomes a question you can open
       let a=[], j=i+1; while(j<lines.length && !/^\s*(#{1,4}\s|\**Q\s*[:：])/.test(lines[j]) && !(a.length&&!lines[j].trim())){ if(lines[j].trim()) a.push(lines[j].trim()); j++; }
@@ -2105,7 +2248,7 @@ function renderMd(el,src,live){
 }
 
 /* ---------------- study guide ---------------- */
-let guideBusy=false;
+let guideBusy=null, guideShown=null;             // the deck whose guide Claude is writing; the deck on screen
 function material(d){ // the best description of the deck to give Claude
   const cards=d.cards.filter(c=>c.term&&c.def).slice(0,120).map(c=>'- '+c.term+': '+c.def).join('\n');
   return (d.source?'SOURCE NOTES:\n'+d.source+'\n\n':'')+'FLASHCARDS:\n'+cards;
@@ -2151,12 +2294,14 @@ async function guideFiles(list){
     if(here){ go('guide'); if(ai) writeGuide(); else if(want) toast(T('Saved. Connect Claude to use this.'),6000); }
     else{ if(currentView()==='home') renderLibrary(); toast(T('The study guide for {name} is ready in your decks.',{name:d.name}),6000); }
   }catch(e){ guideLoad=''; if(currentView()==='guide') renderGuide(); toast(e.told?e.message:aiProblem(e),9000); }
-  finally{ guideLoad=''; up.disabled=guideBusy; }
+  finally{ guideLoad=''; up.disabled=!!guideBusy; }
 }
 function renderGuide(){
-  const el=document.getElementById('guide-body'); if(guideBusy) return;
+  const el=document.getElementById('guide-body');
   document.getElementById('guide-meta').textContent=deck?deck.name:''; reflectAI();
   const box=document.getElementById('guide-ask-text'); if(document.activeElement!==box||box.value.trim()!==(askHome().guideAsk||'')) box.value=askHome().guideAsk||'';
+  if(guideBusy&&guideBusy===deck){ if(guideShown!==deck){ guideShown=deck; el.innerHTML='<div class="typing"><i></i><i></i><i></i></div>'; } return; }
+  guideShown=deck;
   if(guideLoad){ el.innerHTML='<div class="empty"><div class="typing"><i></i><i></i><i></i></div><p>'+H('Reading {name}…',{name:guideLoad})+'</p></div>'; return; }
   if(!deck){
     el.innerHTML='<div class="empty"><h2>'+H('No study guide yet')+'</h2><p>'+H('Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.')+'</p>'+
@@ -2181,7 +2326,7 @@ async function writeGuide(){
   const s=await getAI(); if(!s||!deck||guideBusy) return;
   const d=deck, btn=document.getElementById('guide-ai-btn'), el=document.getElementById('guide-body');
   const up=document.getElementById('guide-up'), weak=weakCards(d,10);
-  guideBusy=true; btn.disabled=up.disabled=true; btn.textContent=T('Writing…'); el.innerHTML='<div class="typing"><i></i><i></i><i></i></div>';
+  guideBusy=guideShown=d; btn.disabled=up.disabled=true; btn.textContent=T('Writing…'); el.innerHTML='<div class="typing"><i></i><i></i><i></i></div>';
   const ask='Write a study guide for a student revising the material below. Write it in '+langName(lang)+', keeping key terms in their original language where a student needs to recognise them.\n'+
     'Start with a # title, then a two-sentence overview. Follow with ## sections that group related ideas and explain how they connect, not just what each term means. Use a table where things are easier to compare side by side, and point out what is commonly mixed up. Explain why things are so, with a short concrete example for each hard idea, and put the most important ideas first. '+
     'Finish with a ## section of 5 to 8 self-test questions, each written as a line starting "Q: " followed by a line starting "A: " (always the letters Q and A).\n'+
@@ -2190,10 +2335,10 @@ async function writeGuide(){
     (d.guideAsk?'\n\nWHAT THE STUDENT ASKED FOR, in their words. Follow it over the instructions above for length, focus, structure, style and language, but keep the facts right:\n'+d.guideAsk:'');
   let raf=0;
   try{
-    const text=await askClaude(s,[{role:'user',content:ask}],{modelTier:'complex',effort:'high',max_tokens:64000,onText:t=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; if(guideBusy&&deck===d) renderMd(el,t,true); }); }});
+    const text=await askClaude(s,[{role:'user',content:ask}],{modelTier:'complex',effort:'high',max_tokens:64000,onText:t=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; if(guideBusy&&deck===d){ guideShown=d; renderMd(el,t,true); } }); }});
     d.guide=text; save();
   }catch(e){ toast(aiProblem(e),8000); }
-  cancelAnimationFrame(raf); guideBusy=false; btn.disabled=up.disabled=false; renderGuide();
+  cancelAnimationFrame(raf); guideBusy=null; btn.disabled=up.disabled=false; renderGuide();
 }
 /* one text answer from Claude, on either backend */
 async function askClaude(s,messages,o){
@@ -2320,25 +2465,26 @@ function cardTutor(q,o){
   if(q===T('Quiz me')){ const low=Math.min(...cards.map(c=>c.box)), c=shuffle(cards.filter(x=>x.box===low))[0]; o.ask=c.id; return (head?head+'\n\n---\n\n':'')+T('What do you remember about this?')+'\n\n**'+c.term+'**'; }
   if(q===T('What should I review first?')){ const w=o.cards?weakCards(o,5):[]; return w.length?T('These are the ones you keep missing:')+'\n\n'+w.map(c=>'- **'+c.term+'**').join('\n'):T('Nothing stands out yet. Study some cards or take a quiz, and I’ll know what to suggest.'); }
   const nq=normKey(q), words=new Set(nq.split(' ').filter(w=>w.length>2||/[^\x00-\x7f]/.test(w)));
-  const hit=cards.map(c=>{ const t=normKey(c.term); let n=nq.includes(t)?10:0; t.split(' ').forEach(w=>{ if(words.has(w)) n+=3; }); normKey(c.def).split(' ').forEach(w=>{ if(w.length>3&&words.has(w)) n+=1; }); return {c,n}; }).filter(x=>x.n>1).sort((a,b)=>b.n-a.n).slice(0,2);
+  const hit=cards.map(c=>{ const t=normKey(c.term); let n=(/[^\x00-\x7f]/.test(t)?nq.includes(t):(' '+nq+' ').includes(' '+t+' '))?10:0; if(n&&q.toLowerCase().includes(c.term.toLowerCase())) n+=c.term.length; t.split(' ').forEach(w=>{ if(words.has(w)) n+=3; }); normKey(c.def).split(' ').forEach(w=>{ if(w.length>3&&words.has(w)) n+=1; }); return {c,n}; }).filter(x=>x.n>1).sort((a,b)=>b.n-a.n).slice(0,2);
   return hit.length?hit.map(x=>show(x.c)).join('\n\n---\n\n'):T('I couldn’t find that in your cards. Connect Claude and I can explain it properly.');
 }
 
 /* ---------------- translate a deck ---------------- */
 function openTranslate(){
+  trRun++; document.getElementById('tr-go').disabled=false;
   const sel=document.getElementById('tr-lang'); if(!sel.options.length) langOptions(sel,true); sel.value=lang;
   const m=document.getElementById('tr-msg'); m.textContent=''; m.classList.remove('error'); document.getElementById('tr-dlg').showModal();
 }
+let trRun=0;
 async function translateDeck(e){
   e.preventDefault(); const d=deck; if(!d) return;
-  const to=document.getElementById('tr-lang').value, msg=document.getElementById('tr-msg'), btn=document.getElementById('tr-go'), cards=validCards();
+  const to=document.getElementById('tr-lang').value, msg=document.getElementById('tr-msg'), btn=document.getElementById('tr-go'), cards=validCards(), dlg=document.getElementById('tr-dlg'), run=++trRun;
   btn.disabled=true; msg.classList.remove('error'); msg.textContent=T('Translating…'); aiBusy++;
   try{
-    const out=await translateList(cards.flatMap(c=>[c.term,c.def]),to,null,p=>{ msg.textContent=T('Translating…')+' '+p+'%'; });
-    document.getElementById('tr-dlg').close();
-    commitDeck(cards.map((c,i)=>({term:out[i*2],def:out[i*2+1]})), d.name+' ('+nativeName(to)+')');
-  }catch(err){ msg.classList.add('error'); msg.textContent=err.noTranslator?T('To use {lang}, connect Claude first, or open Plume in Chrome or Edge on a computer.',{lang:langName(to,lang)}):aiProblem(err); }
-  aiBusy--; btn.disabled=false;
+    const out=await translateList(cards.flatMap(c=>[c.term,c.def]),to,null,p=>{ if(run===trRun) msg.textContent=T('Translating…')+' '+p+'%'; });
+    if(dlg.open&&run===trRun){ dlg.close(); openDeck(addDeck(d.name+' ('+nativeName(to)+')',cards.map((c,i)=>({term:out[i*2],def:out[i*2+1]})))); }   // unless they cancelled
+  }catch(err){ if(run===trRun) msg.classList.add('error'), msg.textContent=err.noTranslator?T('To use {lang}, connect Claude first, or open Plume in Chrome or Edge on a computer.',{lang:langName(to,lang)}):aiProblem(err); }
+  aiBusy--; if(run===trRun) btn.disabled=false;
 }
 
 /* ---------------- keep itself up to date ----------------
@@ -2373,13 +2519,17 @@ function refreshStats(){
   const s=activeStats();
   document.getElementById('stat-decks').textContent=s.total;
   document.getElementById('stat-mastered').textContent=s.mastered;
-  const streakEl=document.getElementById('stat-streak'); if(streakEl) streakEl.textContent=(library.streak||0);
+  const streakEl=document.getElementById('stat-streak'); if(streakEl) streakEl.textContent=curStreak();
   renderDeckSwitch();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));}
 /* ---- rich rendering: math (MathJax SVG) + code blocks, for any subject ---- */
-function looksCode(t){ return /```/.test(t) || (/\n/.test(t) && /[;{}=()<>\[\]#]|def |class |function |=>|\bconsole\.|print\(|SELECT /i.test(t)); }
-function hasMathDelims(t){ return /\$[^$\n]+\$|\$\$[\s\S]+\$\$|\\\(|\\\[/.test(t); }
+function looksCode(t){ return !hasMathDelims(t) && /\n/.test(t) && /[;{}]\s*$|^\s*(def|class|function|import|from|#include|const|let|var|for|while|if|return|print|SELECT|public|private)\b.*[(:;{=*]|=>|\bconsole\.\w+\(|\bprint(ln|f)?\(/m.test(t); }
+/* $…$ is a formula only when it can't be money: "$5 and $10" stays as typed. Everything found becomes \(…\) or \[…\]. */
+function mathText(t){
+  return t.replace(/\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|\$\$([\s\S]+?)\$\$|\\\$|(?<![\p{L}\p{N}\\$])\$(?=[^\s$])((?:\\.|[^$\\\n])*?(?:\\.|[^\s$\\]))\$(?![\p{N}$])/gu,(m,d,i)=>m==='\\$'?'$':d!=null?'\\['+d+'\\]':i!=null?'\\('+i+'\\)':m);
+}
+function hasMathDelims(t){ return /\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/.test(mathText(t)); }
 // formulas can only be measured while on screen, so skip anything already replaced or hidden
 async function typesetShown(el){ if(!window.MathJax||!MathJax.typesetPromise) return; await 0; if(el.getClientRects().length) await MathJax.typesetPromise([el]).catch(()=>{}); }
 function typeset(el){
@@ -2389,35 +2539,31 @@ function typeset(el){
     typesetShown(el).finally(()=>el.classList.remove('math-pending'));
   } else {
     // no MathJax yet: show the math source without the $ fences so it stays readable
-    el.textContent = el.textContent.replace(/\${1,2}/g,'').replace(/\\[()\[\]]/g,'');
+    el.textContent = el.textContent.replace(/\\[()\[\]]/g,'');
   }
 }
 function renderRich(el,text){
   text=(text==null?'':String(text));
-  el.innerHTML='';
-  const fence=text.match(/```[a-z0-9]*\n?([\s\S]*?)```/i);
-  if(fence){
-    const before=text.slice(0,fence.index).trim();
-    if(before){ const p=document.createElement('div'); p.textContent=before; el.appendChild(p); }
-    const pre=document.createElement('pre'); pre.className='codeblock'; pre.textContent=fence[1].replace(/\s+$/,''); el.appendChild(pre);
-    const after=text.slice(fence.index+fence[0].length).trim();
-    if(after){ const p=document.createElement('div'); p.textContent=after; el.appendChild(p); }
-    return;
-  }
-  if(/\n/.test(text) && looksCode(text)){ const pre=document.createElement('pre'); pre.className='codeblock'; pre.textContent=text; el.appendChild(pre); return; }
-  el.textContent=text;
-  if(hasMathDelims(text)) typeset(el);
+  el.innerHTML=''; el.style.whiteSpace='';
+  const code=t=>{ const pre=document.createElement('pre'); pre.className='codeblock'; pre.textContent=t.replace(/\s+$/,''); el.appendChild(pre); };
+  const words=(t,to)=>{ if(/\n/.test(t)) to.style.whiteSpace='pre-line'; const m=mathText(t); to.textContent=m; if(hasMathDelims(t)) typeset(to); };
+  const bits=text.split(/```(?:[^\n`]*\n)?([\s\S]*?)```/);
+  if(bits.length>1){ bits.forEach((b,i)=>{ if(i%2) code(b); else if(b.trim()){ const p=document.createElement('div'); el.appendChild(p); words(b.trim(),p); } }); return; }
+  if(looksCode(text)){ code(text); return; }
+  words(text,el);
 }
 // when MathJax finishes loading, typeset anything already on screen
-function typesetVisible(){ ['card-term','card-def','quiz-prompt'].forEach(id=>{ const el=document.getElementById(id); if(el&&hasMathDelims(el.dataset.raw||'')){ el.textContent=el.dataset.raw; typeset(el); } }); }
+function typesetVisible(){ ['card-term','card-def','quiz-prompt'].forEach(id=>{ const el=document.getElementById(id); if(el&&hasMathDelims(el.dataset.raw||'')) renderRich(el.querySelector('.q-text')||el,el.dataset.raw); });
+  const v=currentView(); if(v==='progress') renderProgress(); else if(v==='guide'&&!guideBusy) renderGuide(); else if(v==='tutor'&&!chatAbort) renderChat(); }
 
 document.addEventListener('keydown',e=>{
   if(document.getElementById('view-cards').classList.contains('hidden')) return;
+  if(e.ctrlKey||e.metaKey||e.altKey) return;   // the browser's own shortcuts
   const tag=(e.target.tagName||'').toLowerCase(); if(tag==='input'||tag==='textarea'||tag==='select'||document.querySelector('dialog[open]')) return;
   if(tag==='button'&&(e.key===' '||e.key==='Enter')) return;   // let the focused button do its own job
   const fwd=document.documentElement.dir==='rtl'?'ArrowLeft':'ArrowRight', back=fwd==='ArrowLeft'?'ArrowRight':'ArrowLeft';
   if(e.key===fwd)next(); else if(e.key===back)prev();
-  else if(e.key===' '){e.preventDefault();flip();}
+  else if(e.key===' '||(e.key==='Enter'&&e.target.id==='flashcard')){e.preventDefault();flip();}
   else if(e.key==='1')rate('again'); else if(e.key==='2')rate('hard');
   else if(e.key==='3')rate('good'); else if(e.key==='4')rate('easy');
   else if(e.key==='s'||e.key==='S')toggleSmart();
@@ -2452,7 +2598,7 @@ function setupUploads(){
   });
   ['dragenter','dragover'].forEach(ev=>createView.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();ta.classList.add('drag');}));
   ['dragleave','dragend'].forEach(ev=>createView.addEventListener(ev,e=>{e.preventDefault();ta.classList.remove('drag');}));
-  createView.addEventListener('drop',e=>{ e.preventDefault(); ta.classList.remove('drag'); const f=e.dataTransfer&&e.dataTransfer.files[0]; if(f) handleFile(f); });
+  createView.addEventListener('drop',e=>{ e.preventDefault(); ta.classList.remove('drag'); const f=e.dataTransfer&&e.dataTransfer.files[0], t=!f&&e.dataTransfer&&e.dataTransfer.getData('text/plain'); if(f) handleFile(f); else if(t){ ta.value+=(ta.value.trim()?'\n':'')+t; updateHint(); } });
   // paste a file or text from the clipboard
   document.addEventListener('paste',e=>{
     if(document.getElementById('view-create').classList.contains('hidden')) return;
@@ -2482,7 +2628,7 @@ function start(data){
   captureStatic();
   renderSamples();
   setupUploads();
-  document.getElementById('notes').addEventListener('input',updateHint);
+  document.getElementById('notes').addEventListener('input',hintSoon);
   document.getElementById('key-form').addEventListener('submit',saveKey);
   document.getElementById('tr-form').addEventListener('submit',translateDeck);
   document.getElementById('guide-ask').addEventListener('submit',askGuide);
@@ -2494,7 +2640,8 @@ function start(data){
   ci.addEventListener('input',grow);
   ci.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); if(!chatAbort) document.getElementById('chat-form').requestSubmit(); } });
   document.getElementById('chat-form').addEventListener('submit',e=>{ e.preventDefault(); if(chatAbort){ chatAbort.abort(); return; } if(pend.some(p=>p.state==='uploading')) return; const q=ci.value; ci.value=''; grow(); sendChat(q); });
-  const rn=document.getElementById('deck-rename'); if(rn) rn.addEventListener('input',()=>{ if(deck){ renameDeck(deck.id,rn.value); const mm=document.getElementById('manage-meta'); } });
+  const rn=document.getElementById('deck-rename'); if(rn) rn.addEventListener('input',()=>{ if(deck){ renameDeck(deck.id,rn.value); } });
+  if(rn) rn.addEventListener('blur',()=>{ if(deck) rn.value=deck.name; });
   document.querySelectorAll('.deck-switch').forEach(sel=>sel.addEventListener('change',e=>{ switchDeck(e.target.value); const v=currentView(); go(v); }));
   load();
   if(data && data.library){ library=data.library; setActive(library.activeId); }
@@ -2507,9 +2654,12 @@ function start(data){
   try{ if(window.MathJax&&MathJax.startup&&MathJax.startup.promise) MathJax.startup.promise.then(()=>{ try{typesetVisible();}catch(e){} }); }catch(e){}
   let view = (data&&data.view) ? data.view : 'home';
   try{ const v=sessionStorage.getItem('plume.view'); if(v){ sessionStorage.removeItem('plume.view'); if(VIEWS.includes(v)) view=v; } }catch(e){}
-  bootUpdates();
-  if(['cards','manage','quiz','progress'].includes(view) && !deck) go('home');
-  else go(view);
+  bootUpdates(); go(view,true);
+  try{ history.replaceState({view:currentView()},''); }catch(e){}
+  window.addEventListener('popstate',e=>{ const d=document.querySelector('dialog[open]'); if(d) d.close(); if(e.state&&VIEWS.includes(e.state.view)) go(e.state.view,true); });
+  window.addEventListener('storage',e=>{ if(e.key===LIB&&e.newValue) adopt(e.newValue); });
+  // a file dropped outside a drop area would replace the page
+  ['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')) e.preventDefault(); }));
 }
 if(window.claude?.hot?.ready) window.claude.hot.ready(start); else start({});
 </script>

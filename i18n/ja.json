@@ -226,5 +226,6 @@
 "For example: short answers, lots of examples, test me often": "例: 短い答え、例を多めに、こまめに問題を出して",
 "Save": "保存",
 "The tutor will follow this from now on.": "これからチューターはこの内容に沿って教えます。",
-"Saved. Connect Claude to use this.": "保存しました。使うには Claude を接続してください。"
+"Saved. Connect Claude to use this.": "保存しました。使うには Claude を接続してください。",
+"This deck has no finished cards yet. Add one here.": "このデッキには完成したカードがまだありません。ここで追加してください。"
 }
