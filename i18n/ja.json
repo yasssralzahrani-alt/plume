@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "カードの中に見つかりませんでした。Claude を接続すれば、きちんと説明できます。",
 "Translating…": "翻訳中…",
 "Switch to light mode": "ライトモードに切り替え",
-"Switch to dark mode": "ダークモードに切り替え"
+"Switch to dark mode": "ダークモードに切り替え",
+"Attach files": "ファイルを添付",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "{name} に文字が見つかりませんでした。スキャンの場合は、ページの写真をアップロードしてください。",
+"{name} is long, so only the first part is used.": "{name} は長いため、最初の部分だけを使います。",
+"Add up to {n} files at a time.": "一度に追加できるファイルは {n} 個までです。",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "画像を読み取るには Claude が必要です。Claude を接続するか、Plume に文書をアップロードしてください。",
+"The study guide for {name} is ready in your decks.": "{name} の学習ガイドができました。デッキ一覧から開けます。",
+"No study guide yet": "学習ガイドはまだありません",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "文書、スライド、ノートの写真をアップロードすると、Plume が学習ガイドにまとめます。",
+"Explain this file to me.": "このファイルを説明して。",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "{name} を読みました。見つかった用語: {n}。どれかについて質問するか、「{quiz}」と入力してください。",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "このファイルにはっきりした用語が見つかりませんでした。Claude を接続すれば、内容全体を扱えます。"
 }

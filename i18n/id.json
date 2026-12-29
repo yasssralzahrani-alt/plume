@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "Aku tidak menemukannya di kartumu. Hubungkan Claude dan aku bisa menjelaskannya dengan baik.",
 "Translating…": "Menerjemahkan…",
 "Switch to light mode": "Ganti ke mode terang",
-"Switch to dark mode": "Ganti ke mode gelap"
+"Switch to dark mode": "Ganti ke mode gelap",
+"Attach files": "Lampirkan file",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "Tidak ada teks di {name}. Jika itu hasil pindai, unggah foto halamannya saja.",
+"{name} is long, so only the first part is used.": "{name} panjang, jadi hanya bagian awalnya yang dipakai.",
+"Add up to {n} files at a time.": "Tambahkan paling banyak {n} file sekaligus.",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "Plume perlu Claude untuk membaca gambar. Hubungkan Claude, atau unggah dokumen.",
+"The study guide for {name} is ready in your decks.": "Panduan belajar untuk {name} sudah siap di dekmu.",
+"No study guide yet": "Belum ada panduan belajar",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Unggah dokumen, slide, atau foto catatanmu, lalu Plume mengubahnya jadi panduan belajar.",
+"Explain this file to me.": "Jelaskan file ini kepadaku.",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "Aku sudah membaca {name}. Istilah ditemukan: {n}. Tanyakan salah satunya, atau ketik “{quiz}”.",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Aku tidak menemukan istilah yang jelas di file itu. Hubungkan Claude dan aku bisa mengolah seluruh isinya."
 }

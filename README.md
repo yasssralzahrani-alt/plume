@@ -9,8 +9,9 @@ you're stuck.
 ## What it does
 - Reads text, PDF (tables included), Word, PowerPoint, Excel and images
 - Flashcards with spaced repetition, quizzes, progress tracking
-- Study guide you can print or save as PDF
-- Tutor chat about your material
+- Study guide from your deck or straight from an uploaded file, to print or save
+  as PDF
+- Tutor chat about your material, with files and pictures attached
 - Light and dark themes
 - 13 languages built in, and any other through Claude or, in Chrome and Edge on
   a computer, the browser's own translator

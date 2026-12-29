@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "我没有在你的卡片中找到。连接 Claude 后，我可以好好讲解。",
 "Translating…": "正在翻译…",
 "Switch to light mode": "切换到浅色模式",
-"Switch to dark mode": "切换到深色模式"
+"Switch to dark mode": "切换到深色模式",
+"Attach files": "添加附件",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "在 {name} 中没有找到文字。如果是扫描件，请改为上传页面照片。",
+"{name} is long, so only the first part is used.": "{name} 较长，仅使用前面的部分。",
+"Add up to {n} files at a time.": "一次最多添加 {n} 个文件。",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "Plume 需要 Claude 才能读取图片。请连接 Claude，或改为上传文档。",
+"The study guide for {name} is ready in your decks.": "{name} 的学习指南已生成，可在你的卡组中查看。",
+"No study guide yet": "还没有学习指南",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "上传文档、幻灯片或笔记照片，Plume 会把它变成学习指南。",
+"Explain this file to me.": "给我讲解这个文件。",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "我已读取 {name}。找到术语：{n}。可以问我其中一个，或输入“{quiz}”。",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "我在这个文件中没有找到明确的术语。连接 Claude 后，我可以处理它的全部内容。"
 }

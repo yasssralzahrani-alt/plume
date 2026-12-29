@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "لم أجد ذلك في بطاقاتك. اربط Claude وسأشرحه لك جيدًا.",
 "Translating…": "جارٍ الترجمة…",
 "Switch to light mode": "التبديل إلى الوضع الفاتح",
-"Switch to dark mode": "التبديل إلى الوضع الداكن"
+"Switch to dark mode": "التبديل إلى الوضع الداكن",
+"Attach files": "إرفاق ملفات",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "لا يوجد نص في {name}. إذا كان ممسوحًا ضوئيًا، فارفع صورًا للصفحات بدلًا منه.",
+"{name} is long, so only the first part is used.": "{name} طويل، لذلك استُخدم الجزء الأول منه فقط.",
+"Add up to {n} files at a time.": "أضف حتى {n} ملفات في المرة الواحدة.",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "يحتاج Plume إلى Claude لقراءة الصور. اربط Claude أو ارفع مستندًا بدلًا منها.",
+"The study guide for {name} is ready in your decks.": "دليل دراسة {name} جاهز ضمن مجموعاتك.",
+"No study guide yet": "لا يوجد دليل دراسة بعد",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "ارفع مستندًا أو شرائح عرض أو صورة لملاحظاتك، وسيحوّلها Plume إلى دليل دراسة.",
+"Explain this file to me.": "اشرح لي هذا الملف.",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "قرأت {name}. المصطلحات المكتشفة: {n}. اسألني عن أحدها، أو قل «{quiz}».",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "لم أجد مصطلحات واضحة في هذا الملف. اربط Claude وسأتمكن من العمل على محتواه كاملًا."
 }

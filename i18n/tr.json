@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "Bunu kartlarında bulamadım. Claude'u bağlarsan düzgünce açıklayabilirim.",
 "Translating…": "Çevriliyor…",
 "Switch to light mode": "Açık moda geç",
-"Switch to dark mode": "Koyu moda geç"
+"Switch to dark mode": "Koyu moda geç",
+"Attach files": "Dosya ekle",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "{name} içinde metin bulunamadı. Taranmış bir belgeyse sayfaların fotoğraflarını yükle.",
+"{name} is long, so only the first part is used.": "{name} uzun olduğu için yalnızca ilk bölümü kullanılıyor.",
+"Add up to {n} files at a time.": "Bir seferde en fazla {n} dosya ekle.",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "Plume'un görselleri okuması için Claude gerekli. Claude'u bağla ya da bir belge yükle.",
+"The study guide for {name} is ready in your decks.": "{name} için çalışma rehberi destelerinde hazır.",
+"No study guide yet": "Henüz çalışma rehberi yok",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Bir belge, slayt ya da notlarının fotoğrafını yükle; Plume bunu çalışma rehberine dönüştürsün.",
+"Explain this file to me.": "Bu dosyayı bana açıkla.",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "{name} okundu. Bulunan terim: {n}. Birini sor ya da “{quiz}” yaz.",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Bu dosyada belirgin terim bulamadım. Claude'u bağlarsan tüm içeriğiyle çalışabilirim."
 }

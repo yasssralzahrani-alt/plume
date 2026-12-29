@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "Я не нашёл этого в ваших карточках. Подключите Claude, и я смогу объяснить как следует.",
 "Translating…": "Переводим…",
 "Switch to light mode": "Включить светлую тему",
-"Switch to dark mode": "Включить тёмную тему"
+"Switch to dark mode": "Включить тёмную тему",
+"Attach files": "Прикрепить файлы",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "В файле {name} нет текста. Если это скан, загрузите фотографии страниц.",
+"{name} is long, so only the first part is used.": "Файл {name} длинный, поэтому используется только первая часть.",
+"Add up to {n} files at a time.": "Добавляйте не больше {n} файлов за раз.",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "Чтобы читать изображения, Plume нужен Claude. Подключите Claude или загрузите документ.",
+"The study guide for {name} is ready in your decks.": "Конспект по {name} готов, он среди ваших колод.",
+"No study guide yet": "Конспекта пока нет",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Загрузите документ, слайды или фото записей, и Plume сделает из них конспект.",
+"Explain this file to me.": "Объясни мне этот файл.",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "Файл {name} прочитан. Найдено терминов: {n}. Спросите об одном из них или напишите «{quiz}».",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "В этом файле нет явных терминов. Подключите Claude, и я смогу работать со всем его содержанием."
 }

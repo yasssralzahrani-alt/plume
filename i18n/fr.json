@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "Je n’ai pas trouvé cela dans vos cartes. Connectez Claude et je pourrai bien l’expliquer.",
 "Translating…": "Traduction…",
 "Switch to light mode": "Passer en mode clair",
-"Switch to dark mode": "Passer en mode sombre"
+"Switch to dark mode": "Passer en mode sombre",
+"Attach files": "Joindre des fichiers",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "Aucun texte trouvé dans {name}. S’il s’agit d’un scan, importez plutôt des photos des pages.",
+"{name} is long, so only the first part is used.": "{name} est long : seule la première partie est utilisée.",
+"Add up to {n} files at a time.": "Ajoutez jusqu’à {n} fichiers à la fois.",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "Plume a besoin de Claude pour lire les images. Connectez Claude ou importez plutôt un document.",
+"The study guide for {name} is ready in your decks.": "La fiche de révision de {name} est prête dans vos paquets.",
+"No study guide yet": "Pas encore de fiche de révision",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "Importez un document, des diapositives ou une photo de vos notes, et Plume en fait une fiche de révision.",
+"Explain this file to me.": "Explique-moi ce fichier.",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "J’ai lu {name}. Termes trouvés : {n}. Interrogez-moi sur l’un d’eux, ou dites « {quiz} ».",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "Je n’ai pas trouvé de termes clairs dans ce fichier. Connectez Claude et je pourrai travailler sur tout son contenu."
 }

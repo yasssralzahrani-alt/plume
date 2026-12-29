@@ -208,5 +208,16 @@
 "I couldn’t find that in your cards. Connect Claude and I can explain it properly.": "یہ آپ کے کارڈز میں نہیں ملا۔ Claude منسلک کریں تو میں ٹھیک سے سمجھا سکتا ہوں۔",
 "Translating…": "ترجمہ ہو رہا ہے…",
 "Switch to light mode": "لائٹ موڈ پر جائیں",
-"Switch to dark mode": "ڈارک موڈ پر جائیں"
+"Switch to dark mode": "ڈارک موڈ پر جائیں",
+"Attach files": "فائلیں منسلک کریں",
+"No text found in {name}. If it’s a scan, upload photos of the pages instead.": "{name} میں کوئی متن نہیں ملا۔ اگر یہ اسکین ہے تو صفحات کی تصویریں اپ لوڈ کریں۔",
+"{name} is long, so only the first part is used.": "{name} طویل ہے، اس لیے صرف پہلا حصہ استعمال ہوا ہے۔",
+"Add up to {n} files at a time.": "ایک وقت میں زیادہ سے زیادہ {n} فائلیں شامل کریں۔",
+"Plume needs Claude to read pictures. Connect Claude, or upload a document instead.": "تصویریں پڑھنے کے لیے Plume کو Claude درکار ہے۔ Claude منسلک کریں، یا کوئی دستاویز اپ لوڈ کریں۔",
+"The study guide for {name} is ready in your decks.": "{name} کی مطالعاتی گائیڈ آپ کے ڈیکس میں تیار ہے۔",
+"No study guide yet": "ابھی کوئی مطالعاتی گائیڈ نہیں",
+"Upload a document, slides or a photo of your notes, and Plume turns it into a study guide.": "دستاویز، سلائیڈز یا اپنے نوٹس کی تصویر اپ لوڈ کریں، Plume اس سے مطالعاتی گائیڈ بنا دے گا۔",
+"Explain this file to me.": "یہ فائل مجھے سمجھائیں۔",
+"I read {name}. Terms found: {n}. Ask me about one, or say “{quiz}”.": "میں نے {name} پڑھ لی۔ ملنے والی اصطلاحات: {n}۔ کسی ایک کے بارے میں پوچھیں، یا “{quiz}” لکھیں۔",
+"I couldn’t find clear terms in that file. Connect Claude and I can work with all of it.": "اس فائل میں واضح اصطلاحات نہیں ملیں۔ Claude منسلک کریں تو میں اس کے پورے مواد پر کام کر سکوں گا۔"
 }
