@@ -235,5 +235,20 @@
 "In use": "قيد الاستخدام",
 "Free plan available": "تتوفر خطة مجانية",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "استهلكت الحد المجاني من Gemini لهذا اليوم. حاول مجددًا غدًا أو انتقل إلى ذكاء اصطناعي آخر.",
-"Change AI": "تغيير الذكاء الاصطناعي"
+"Change AI": "تغيير الذكاء الاصطناعي",
+"The tutor’s voice": "صوت المعلّم",
+"Female": "أنثى",
+"Male": "ذكر",
+"Voice from": "مصدر الصوت",
+"Read every answer aloud": "قراءة كل إجابة بصوت عالٍ",
+"Voice": "الصوت",
+"This device": "هذا الجهاز",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "صوت طبيعي بالذكاء الاصطناعي يتحدث لغات كثيرة. يستخدم مفتاح {ai} الخاص بك، وقد تحاسبك {company} عليه.",
+"Free. The voices and languages on offer depend on your device.": "مجاني. تعتمد الأصوات واللغات المتاحة على جهازك.",
+"Hi! What shall we study today?": "مرحبًا! ماذا سندرس اليوم؟",
+"Play a sample": "تشغيل عيّنة",
+"Listen": "استماع",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "صوت {ai} غير متاح الآن، لذا يقرأ هذا الجهاز بدلًا منه.",
+"Couldn’t play the voice. Try again.": "تعذّر تشغيل الصوت. حاول مجددًا.",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "لا يوجد على هذا الجهاز صوت للغة: {lang}. اربط Gemini أو ChatGPT، أو أضف اللغة من إعدادات جهازك."
 }

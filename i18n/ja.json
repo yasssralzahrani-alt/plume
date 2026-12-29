@@ -235,5 +235,20 @@
 "In use": "使用中",
 "Free plan available": "無料プランあり",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "今日の Gemini の無料枠を使い切りました。明日もう一度試すか、別の AI に切り替えてください。",
-"Change AI": "AI を変更"
+"Change AI": "AI を変更",
+"The tutor’s voice": "チューターの声",
+"Female": "女性",
+"Male": "男性",
+"Voice from": "声の種類",
+"Read every answer aloud": "すべての回答を読み上げる",
+"Voice": "声",
+"This device": "この端末",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "多くの言語を話せる自然な AI の声です。あなたの {ai} キーを使うため、{company} から料金が請求されることがあります。",
+"Free. The voices and languages on offer depend on your device.": "無料です。使える声と言語は端末によって異なります。",
+"Hi! What shall we study today?": "こんにちは！今日は何を勉強しましょうか？",
+"Play a sample": "サンプルを再生",
+"Listen": "聞く",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "{ai} の声は今使えないため、この端末の声で読み上げます。",
+"Couldn’t play the voice. Try again.": "音声を再生できませんでした。もう一度お試しください。",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "この端末には{lang}の声がありません。Gemini か ChatGPT を接続するか、端末の設定で言語を追加してください。"
 }

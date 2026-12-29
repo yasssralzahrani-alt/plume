@@ -235,5 +235,20 @@
 "In use": "Kullanılıyor",
 "Free plan available": "Ücretsiz plan var",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "Gemini'ın bugünkü ücretsiz kullanım hakkı bitti. Yarın yeniden dene ya da başka bir yapay zekâya geç.",
-"Change AI": "Yapay zekâyı değiştir"
+"Change AI": "Yapay zekâyı değiştir",
+"The tutor’s voice": "Öğretmenin sesi",
+"Female": "Kadın",
+"Male": "Erkek",
+"Voice from": "Ses kaynağı",
+"Read every answer aloud": "Her cevabı sesli oku",
+"Voice": "Ses",
+"This device": "Bu cihaz",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "Birçok dil konuşan doğal bir yapay zekâ sesi. {ai} anahtarını kullanır ve {company} bunun için ücret alabilir.",
+"Free. The voices and languages on offer depend on your device.": "Ücretsiz. Hangi seslerin ve dillerin olduğu cihazına bağlıdır.",
+"Hi! What shall we study today?": "Merhaba! Bugün ne çalışalım?",
+"Play a sample": "Örnek dinle",
+"Listen": "Dinle",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "{ai} sesi şu anda kullanılamıyor, bu yüzden bu cihaz okuyor.",
+"Couldn’t play the voice. Try again.": "Ses çalınamadı. Yeniden dene.",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "Bu cihazda şu dil için ses yok: {lang}. Gemini ya da ChatGPT bağla veya dili cihazının ayarlarından ekle."
 }

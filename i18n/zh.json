@@ -235,5 +235,20 @@
 "In use": "使用中",
 "Free plan available": "有免费方案",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "今天的 Gemini 免费额度已用完。请明天再试，或换用其他 AI。",
-"Change AI": "更换 AI"
+"Change AI": "更换 AI",
+"The tutor’s voice": "导师的声音",
+"Female": "女声",
+"Male": "男声",
+"Voice from": "声音来源",
+"Read every answer aloud": "朗读每个回答",
+"Voice": "声音",
+"This device": "此设备",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "自然的 AI 语音，会说多种语言。它使用你的 {ai} 密钥，{company} 可能会收费。",
+"Free. The voices and languages on offer depend on your device.": "免费。可用的声音和语言取决于你的设备。",
+"Hi! What shall we study today?": "你好！今天我们学什么？",
+"Play a sample": "播放示例",
+"Listen": "收听",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "{ai} 的声音暂时不可用，改由此设备朗读。",
+"Couldn’t play the voice. Try again.": "无法播放声音。请重试。",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "此设备没有{lang}的声音。请连接 Gemini 或 ChatGPT，或在设备设置中添加该语言。"
 }

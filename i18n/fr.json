@@ -235,5 +235,20 @@
 "In use": "Utilisée",
 "Free plan available": "Forfait gratuit disponible",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "Vous avez épuisé le quota gratuit de Gemini pour aujourd’hui. Réessayez demain ou changez d’IA.",
-"Change AI": "Changer d’IA"
+"Change AI": "Changer d’IA",
+"The tutor’s voice": "La voix du tuteur",
+"Female": "Féminine",
+"Male": "Masculine",
+"Voice from": "Voix de",
+"Read every answer aloud": "Lire chaque réponse à voix haute",
+"Voice": "Voix",
+"This device": "Cet appareil",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "Une voix IA naturelle qui parle de nombreuses langues. Elle utilise votre clé {ai}, et {company} peut la facturer.",
+"Free. The voices and languages on offer depend on your device.": "Gratuit. Les voix et les langues proposées dépendent de votre appareil.",
+"Hi! What shall we study today?": "Bonjour ! Qu’est-ce qu’on étudie aujourd’hui ?",
+"Play a sample": "Écouter un extrait",
+"Listen": "Écouter",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "La voix de {ai} n’est pas disponible pour le moment, cet appareil lit donc à sa place.",
+"Couldn’t play the voice. Try again.": "Impossible de lire la voix. Réessayez.",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "Cet appareil n’a pas de voix pour cette langue : {lang}. Connectez Gemini ou ChatGPT, ou ajoutez la langue dans les réglages de l’appareil."
 }

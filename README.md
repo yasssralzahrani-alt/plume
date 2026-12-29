@@ -12,6 +12,7 @@ you're stuck.
 - Study guide from your deck or straight from an uploaded file, to print or save
   as PDF
 - Tutor chat about your material, with files and pictures attached
+- The tutor can talk: a female or male voice, reading each answer in its language
 - Say in your own words what a guide should be like and how the tutor should teach
 - Light and dark themes
 - 13 languages built in, and any other through the AI you connect or, in Chrome and Edge on
@@ -39,6 +40,18 @@ which bills your account. Without a key, Plume still builds cards, quizzes and a
 study guide from your notes, and the tutor looks things up in your cards.
 
 The models are listed in `AIS` in `index.html`.
+
+### The tutor's voice
+**Voice** on the Tutor page picks a female or male voice and where it comes from.
+
+| Voice from | Uses |
+| --- | --- |
+| Gemini | `gemini-3.8-flash-tts`, else `gemini-3.8-flash-lite-tts` |
+| ChatGPT | `gpt-realtime-2.1-mini`, told to read the answer word for word |
+| This device | the browser's own voices, free; the choice depends on the device |
+
+Claude has no voice, so the device reads for it unless another connected AI is
+picked. The device also steps in when an AI's voice fails.
 
 ## Updating
 Push to `main` and GitHub Pages publishes it. Open copies of the site notice the

@@ -235,5 +235,20 @@
 "In use": "Sedang dipakai",
 "Free plan available": "Ada paket gratis",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "Jatah gratis Gemini untuk hari ini sudah habis. Coba lagi besok atau ganti ke AI lain.",
-"Change AI": "Ganti AI"
+"Change AI": "Ganti AI",
+"The tutor’s voice": "Suara tutor",
+"Female": "Perempuan",
+"Male": "Laki-laki",
+"Voice from": "Sumber suara",
+"Read every answer aloud": "Bacakan setiap jawaban",
+"Voice": "Suara",
+"This device": "Perangkat ini",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "Suara AI alami yang bisa banyak bahasa. Suara ini memakai kunci {ai} milikmu, dan {company} mungkin menagihnya.",
+"Free. The voices and languages on offer depend on your device.": "Gratis. Pilihan suara dan bahasanya tergantung perangkatmu.",
+"Hi! What shall we study today?": "Hai! Kita belajar apa hari ini?",
+"Play a sample": "Putar contoh",
+"Listen": "Dengarkan",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "Suara {ai} sedang tidak tersedia, jadi perangkat ini yang membacakan.",
+"Couldn’t play the voice. Try again.": "Suara tidak bisa diputar. Coba lagi.",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "Perangkat ini tidak punya suara untuk bahasa {lang}. Hubungkan Gemini atau ChatGPT, atau tambahkan bahasanya di pengaturan perangkat."
 }

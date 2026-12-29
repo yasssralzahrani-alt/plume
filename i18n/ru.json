@@ -235,5 +235,20 @@
 "In use": "Используется",
 "Free plan available": "Есть бесплатный тариф",
 "You’ve used up Gemini’s free allowance for today. Try again tomorrow or switch to another AI.": "Бесплатный лимит Gemini на сегодня исчерпан. Попробуйте завтра или выберите другой ИИ.",
-"Change AI": "Сменить ИИ"
+"Change AI": "Сменить ИИ",
+"The tutor’s voice": "Голос репетитора",
+"Female": "Женский",
+"Male": "Мужской",
+"Voice from": "Источник голоса",
+"Read every answer aloud": "Читать каждый ответ вслух",
+"Voice": "Голос",
+"This device": "Это устройство",
+"A natural AI voice that speaks many languages. It uses your {ai} key, and {company} may charge for it.": "Естественный голос ИИ, говорящий на многих языках. Он использует ваш ключ {ai}, и {company} может взимать за это плату.",
+"Free. The voices and languages on offer depend on your device.": "Бесплатно. Доступные голоса и языки зависят от вашего устройства.",
+"Hi! What shall we study today?": "Привет! Что будем учить сегодня?",
+"Play a sample": "Прослушать пример",
+"Listen": "Слушать",
+"{ai}’s voice isn’t available right now, so this device is reading instead.": "Голос {ai} сейчас недоступен, поэтому читает это устройство.",
+"Couldn’t play the voice. Try again.": "Не удалось воспроизвести голос. Попробуйте снова.",
+"This device has no {lang} voice. Connect Gemini or ChatGPT, or add the language in your device’s settings.": "На этом устройстве нет голоса для языка: {lang}. Подключите Gemini или ChatGPT либо добавьте язык в настройках устройства."
 }
