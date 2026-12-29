@@ -1343,7 +1343,7 @@ let aiCaps = {images:false};   // discovered limits
 const AIS={
   claude:{ name:'Claude', by:'Anthropic', store:'plume.aikey', keys:'https://console.anthropic.com/settings/keys',
     models:{ quick:['claude-haiku-5-5'], default:['claude-sonnet-5-6'], complex:['claude-opus-5-6'] }, request:claudeRequest, read:claudeRead },
-  chatgpt:{ name:'ChatGPT', by:'OpenAI', store:'plume.aikey.chatgpt', keys:'https://platform.openai.com/api-keys',
+  chatgpt:{ name:'ChatGPT', by:'OpenAI', store:'plume.aikey.chatgpt', keys:'https://platform.openai.com/api-keys', check:'https://api.openai.com/v1/models',
     models:{ quick:['gpt-6-luna'], default:['gpt-6.2-sol'], complex:['gpt-6.3-astra','gpt-6.2-sol'] }, request:gptRequest, read:gptRead },
   gemini:{ name:'Gemini', by:'Google', store:'plume.aikey.gemini', keys:'https://aistudio.google.com/apikey', free:true,
     models:{ quick:['gemini-helium'], default:['gemini-helium'], complex:['gemini-4-carbon','gemini-helium'] }, request:geminiRequest, read:geminiRead }   // Carbon needs billing, Helium has a free plan
@@ -1412,7 +1412,11 @@ function apiSampler(key,who){
   const ai=AIS[who||'claude'], rest={};   // rest: models this key can't use right now, and until when
   async function ask(model,messages,o){
     const q=ai.request(key,model,messages,o);
-    const res=await fetch(q.url,{ method:'POST', headers:{'content-type':'application/json',...q.headers}, body:JSON.stringify(q.body), signal:o.signal });
+    const res=await fetch(q.url,{ method:'POST', headers:{'content-type':'application/json',...q.headers}, body:JSON.stringify(q.body), signal:o.signal }).catch(async e=>{
+      // OpenAI's "wrong key" answer can't be read by a web page and looks like a lost connection; its model list says which it is
+      const r=ai.check && e instanceof TypeError ? await fetch(ai.check,{headers:q.headers,signal:o.signal}).catch(()=>null) : null;
+      throw r&&r.status===401 ? apiError('key',401) : e;
+    });
     if(!res.ok){
       let t='', er={}; try{ t=await res.text(); const j=JSON.parse(t); er=(Array.isArray(j)?j[0]:j).error||{}; }catch(e){}
       throw apiError(er.message||ai.by+' API error '+res.status, res.status, { code:er.code||'', badKey:/API_KEY_INVALID/.test(t), daily:/PerDay/i.test(t) });
