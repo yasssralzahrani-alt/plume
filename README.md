@@ -8,6 +8,8 @@ you're stuck.
 
 ## What it does
 - Reads text, PDF (tables included), Word, PowerPoint, Excel and images
+- Takes the pictures out of a PDF, matches each to its word, and asks about them
+  in quizzes. They are kept in the browser (IndexedDB)
 - Flashcards with spaced repetition, quizzes, progress tracking
 - Study guide from your deck or straight from an uploaded file, to print or save
   as PDF
