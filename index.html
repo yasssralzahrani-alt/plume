@@ -1260,12 +1260,13 @@ const BULLET=/^\s*(?:[-–—•·*▪◦‣>]\s+)+/, NUMBER=/^\s*\d{1,3}[.)]\s+
 function normKey(s){ s=(s||'').toLowerCase(); return s.replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim() || s.replace(/\s+/g,' ').trim(); }
 /* what makes two cards the same: case only matters in short terms (m and M, Na and Na+), symbols always (C, C++, C#) */
 function cardKey(s){ s=String(s||'').normalize('NFC').replace(/\s+/g,' ').trim(); return s.length>3?s.toLowerCase():s; }
-const MAX_CARDS=1000;
+const MAX_CARDS=1000, SEE=/^see (also )?(the )?(lesson|page|chapter|section|unit|part|p\.)\s*[\d.–-]+$/i;   // only points elsewhere
 function dedupe(cards){   // a term listed twice with different meanings keeps both on one card
   const seen=new Map(), out=[];
+  const told=new Set(cards.filter(c=>c.term&&c.def&&!SEE.test(c.def)).map(c=>cardKey(c.term)));
   for(const c of cards){
     if(!c.term||!c.def) continue;
-    const k=cardKey(c.term), was=seen.get(k);
+    const k=cardKey(c.term), was=seen.get(k); if(SEE.test(c.def)&&told.has(k)) continue;
     if(!was){ const n={term:c.term,def:c.def,keys:new Set([cardKey(c.def)])}; seen.set(k,n); out.push(n); }
     else if(!was.keys.has(cardKey(c.def))){ was.keys.add(cardKey(c.def)); was.def+='; '+c.def; }
   }
@@ -1273,6 +1274,7 @@ function dedupe(cards){   // a term listed twice with different meanings keeps b
 }
 // a table's own header row ("Term | Definition") is not a card
 const HEAD_T=/^(terms?|words?|vocabulary|concepts?|names?|front|questions?|q|keywords?|t[ée]rminos?|termes?|termos?|begriffe?|(ال)?(مصطلح|كلمة|مفهوم))$/i, HEAD_D=/^(definitions?|meanings?|descriptions?|back|answers?|a|explanations?|translations?|definici[oó]n|d[ée]finition|defini[çc][ãa]o|(ال)?(تعريف|معنى|شرح))$/i;
+const ROW_NO=/^(#|№|n[.°º]?|no\.?|nr\.?|s\.?\s?no\.?|sl\.?\s?no\.?|s\.?n\.?|(ال)?رقم|م|序号|编号|番号|क्रम|क्र\.?)$/i;
 /* tables with three or more columns: carry the column titles into each answer ("Symbol: H, Number: 1") */
 function labelTables(lines){
   const out=lines.slice(), label=(head,b)=>b[0]+'\t'+b.slice(1).map((c,k)=>c&&(head[k+1]?head[k+1]+': '+c:c)).filter(Boolean).join(', ');
@@ -1286,6 +1288,12 @@ function labelTables(lines){
     i=j;
   }
   const cells=out.map(l=>/\t/.test(l)?l.split('\t').map(c=>c.trim()):null);
+  // a first column that only counts the rows (1, 2, 3…) is not the word
+  const count=c=>c&&c.length>2&&/^\p{Nd}{1,3}[.)]?$/u.test(c[0])?+c[0].replace(/[.)]/,'').replace(/[٠-٩۰-۹]/g,x=>x.charCodeAt(0)&15):NaN, rows=cells.map((c,i)=>i).filter(i=>count(cells[i])>=0);
+  if(rows.length>2&&rows.filter((i,k)=>k&&count(cells[i])===count(cells[rows[k-1]])+1).length>=(rows.length-1)*.8){
+    const h=cells[rows[0]-1], head=h&&h.length===cells[rows[0]].length?h.slice():null;
+    if(!head||ROW_NO.test(head[0])||HEAD_T.test(head[1])) cells.forEach((c,i)=>{ if(c&&(rows.includes(i)||(head&&c.length===head.length&&c[0]===head[0]))) out[i]=(cells[i]=c.slice(1)).join('\t'); });
+  }
   for(let i=0;i<out.length;i++){
     if(!cells[i]) continue;
     let n=cells[i].length, j=i;
@@ -1294,7 +1302,11 @@ function labelTables(lines){
     if(cells[i].includes('')){ cells[i]=cells[i].filter(Boolean); n=cells[i].length; }
     if(n<3) continue;
     while(same(j+1)) j++;
-    const head=cells[i], body=cells.slice(i+1,j+1);
+    const head=cells[i], body=cells.slice(i+1,j+1), half=n/2;
+    // "Word, Meaning, Word, Meaning": two lists side by side
+    if(n>3&&n%2===0&&body.length&&head.slice(0,half).join('\t').toLowerCase()===head.slice(half).join('\t').toLowerCase()){
+      const cut=c=>c.slice(0,half).join('\t'), rest=c=>c.slice(half).join('\t'); return labelTables(out.slice(0,i).concat(cut(head),body.map(cut),rest(head),body.map(rest),out.slice(j+1)));
+    }
     // the first row holds titles if it has no numbers while a column under it is all numbers, or if it says so
     const titles=body.length>1&&head.every(c=>c.length<=30&&!/\p{N}/u.test(c))&&(HEAD_T.test(head[0])||head.some((c,k)=>k&&body.every(b=>/^[^\p{L}]*\p{N}/u.test(b[k]||''))||(!k&&body.every(b=>/^[^\p{L}]*\p{N}/u.test(b[k]||'')))));
     if(titles){ out[i]=''; body.forEach((b,m)=>{ out[i+1+m]=b[0]?label(head,b):''; }); }
@@ -1836,11 +1848,18 @@ async function aiJSON(input, opts){       // throws when the AI can't answer
 async function tryJSON(input, opts){ aiErr=null; try{ const v=await aiJSON(input,opts); if(v==null) aiErr=new Error('no json'); return v; }catch(e){ aiErr=e; return null; } }
 /* generate cards from text and/or images with the AI */
 function softClean(s){ return fixTex(s).trim().replace(/^"([^"]+)"$|^“([^“”]+)”$/,'$1$2').trim(); }
+/* notes that already are a list of words and meanings: every entry has to become a card, whatever an AI makes of it */
+function wordList(text){
+  const cards=parseNotes(text), size=s=>s.replace(/\s+/g,'').length, usual=cards.map(c=>c.term.length).sort((a,b)=>a-b)[cards.length>>1];
+  return cards.length>=8&&usual<=40&&cards.reduce((n,c)=>n+size(c.term+c.def),0)>=size(text)*.6?cards:null;
+}
 async function aiCards(text, images){
-  const s=await getAI(); if(!s) return null; if(plumeOn()&&text) return plumeCards(text.slice(0,SOURCE_MAX));
+  const s=await getAI(); if(!s) return null; const list=text?wordList(text):null;
+  if(plumeOn()&&text) return list||plumeCards(text.slice(0,SOURCE_MAX));
   const guide='You convert study material from ANY subject into flashcards. Return ONLY a JSON array of objects '+
     '{"term":"<a concise term, name, question, or prompt>","def":"<a clear, self-contained answer>"}. '+
-    'Make 3–40 high-quality cards covering the key ideas: what a teacher would test, including causes, comparisons and how to do things, not only definitions. One idea per card, and nothing the material does not support. Adapt to the subject: '+
+    (list?'The material is a list of '+list.length+' entries. Make one card for EVERY entry, '+list.length+' or more in all, in the same order, with the entry exactly as written in "term". Skip none. Beyond that, cover the key ideas:':'Make 3–40 high-quality cards covering the key ideas:')+
+    ' what a teacher would test, including causes, comparisons and how to do things, not only definitions. One idea per card, and nothing the material does not support. Adapt to the subject: '+
     'for math/physics/chemistry write formulas and equations as LaTeX inside $...$ (e.g. $E=mc^2$, $\\\\frac{dy}{dx}$); '+
     'for chemistry use proper notation (e.g. $H_2O$, $CO_2$); '+
     'for programming/CS put code in a fenced ```lang block; '+
@@ -1854,7 +1873,9 @@ async function aiCards(text, images){
   const arr = Array.isArray(val) ? val : (val && Array.isArray(val.cards) ? val.cards : null);
   if(!arr) return null;
   const first=(...a)=>softClean(a.find(x=>x!=null&&x!==''));
-  return dedupe(arr.filter(c=>c&&typeof c==='object').map(c=>({term:first(c.term,c.front,c.question,c.q),def:first(c.def,c.definition,c.back,c.answer,c.a)})));
+  const made=arr.filter(c=>c&&typeof c==='object').map(c=>({term:first(c.term,c.front,c.question,c.q),def:first(c.def,c.definition,c.back,c.answer,c.a)})), bare=t=>normKey(t.replace(/[$\\_^{}]/g,'')), has=new Set(made.filter(c=>c.term&&c.def).map(c=>bare(c.term)));
+  if(list&&made.length) made.push(...list.filter(c=>!has.has(bare(c.term))));   // words it left out
+  return dedupe(made);
 }
 /* a pool of adaptive questions at difficulty levels 1(recall) 2(apply) 3(stretch) */
 async function aiQuizPool(cards, count){
@@ -2192,14 +2213,107 @@ async function readText(file){
    PDFs hold no table structure, only words at positions, so columns are found by
    where text starts: a gap counts as a column edge when it is very wide, or when
    the text after it lines up with text on other rows. */
-function pdfLines(items){
-  const rows=[];
+/* the horizontal lines and box edges drawn on a page: they show where a table's rows begin and end */
+function pdfRules(ops){
+  const O=pdfjsLib.OPS, raw=[], stack=[]; let m=[1,0,0,1,0,0], p=null, first=null;   // a path can arrive in two parts, so the pen's place is kept
+  const times=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+  const at=(x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]], edge=(a,b)=>{ if(Math.abs(a[1]-b[1])<1&&Math.abs(a[0]-b[0])>8) raw.push({y:(a[1]+b[1])/2,x:Math.min(a[0],b[0]),x2:Math.max(a[0],b[0])}); };
+  ops.fnArray.forEach((f,i)=>{ const a=ops.argsArray[i];
+    if(f===O.save) stack.push(m); else if(f===O.restore) m=stack.pop()||m; else if(f===O.transform) m=times(m,a);
+    else if(f===O.paintFormXObjectBegin){ stack.push(m); if(a&&a[0]) m=times(m,a[0]); } else if(f===O.paintFormXObjectEnd) m=stack.pop()||m;
+    else if(f===O.constructPath){ let k=0; const c=a[1];
+      for(const op of a[0]){
+        if(op===O.rectangle){ const [x,y,w,h]=c.slice(k,k+4); k+=4; edge(at(x,y),at(x+w,y)); edge(at(x,y+h),at(x+w,y+h)); }
+        else if(op===O.moveTo){ p=first=at(c[k],c[k+1]); k+=2; } else if(op===O.lineTo){ const q=at(c[k],c[k+1]); k+=2; if(p) edge(p,q); p=q; }
+        else if(op===O.curveTo){ p=at(c[k+4],c[k+5]); k+=6; } else if(op===O.curveTo2||op===O.curveTo3){ p=at(c[k+2],c[k+3]); k+=4; } else if(op===O.closePath&&p&&first){ edge(p,first); p=first; }
+      } }
+  });
+  const out=[]; raw.sort((a,b)=>b.y-a.y||a.x-b.x);
+  for(const r of raw){ const o=out.find(o=>Math.abs(o.y-r.y)<=2.5&&r.x<=o.x2+6&&r.x2>=o.x-6); if(o){ o.x=Math.min(o.x,r.x); o.x2=Math.max(o.x2,r.x2); } else out.push({...r}); }
+  return out;
+}
+/* lines of a table that belong to one row although they don't sit level: a word centred beside a longer text.
+   Each group found becomes a single finished row. */
+function joinRows(rows,rules){
+  rows.forEach(r=>r.segs.forEach(s=>{ s.a=r.rtl>0?-s.x2:s.x; s.b=r.rtl>0?-s.x:s.x2; s.h=r.h; s.key=r.rtl>0?-Math.round(s.b):Math.round(s.a); }));
+  const used=new Map(), join=(group,cols)=>{   // cols: lists of lines, in reading order
+    const row={y:group[0].y,h:group[0].h,rtl:0,low:group[group.length-1].y,words:group[group.length-1].words,segs:cols.map(c=>({x:c[0].x,t:c.map(s=>s.t).filter(Boolean).join(' ')})),done:true}; group.forEach(r=>used.set(r,row)); };
+  // between two drawn lines
+  const left=rules.slice();
+  while(left.length){
+    const a=left.shift(), same=[a]; for(let i=0;i<left.length;) if(Math.abs(left[i].x-a.x)<=6&&Math.abs(left[i].x2-a.x2)<=6) same.push(left.splice(i,1)[0]); else i++;
+    const bands=same.slice(1).map((b,i)=>rules.some(q=>q.y<same[i].y-3&&q.y>b.y+3&&Math.min(q.x2,a.x2)-Math.max(q.x,a.x)>(a.x2-a.x)*.5)?[]   // a frame around other lines, not a row
+      :rows.filter(r=>r.y<same[i].y&&r.y>b.y&&r.segs.every(s=>s.a>=a.x-3&&s.b<=a.x2+3))).filter(b=>b.length);
+    if(bands.length<(rules.sure?1:3)) continue;
+    const usual=bands.map(b=>b.length).sort((x,y)=>x-y)[bands.length-1>>1], rtl=bands.flat().reduce((n,r)=>n+r.rtl,0)>0;
+    // many lines with something in every column are rows of their own: a table ruled only above and below
+    const most=Math.max(...bands.flat().map(r=>r.segs.length)), level=g=>g.filter(r=>r.segs.length>=Math.max(2,most)).length, many=bands.filter(g=>level(g)>1).length*3>bands.length;
+    for(const g of bands){
+      const flat=g.filter(r=>r.segs.length>=Math.max(2,most)), apart=flat.some((r,i)=>i&&flat[i-1].y-r.y>r.h*1.55);   // further apart than the lines of one text
+      if(flat.length>3||(flat.length>1&&apart&&(many||bands.length<4))) continue;
+      const h=g.map(r=>r.h).sort((x,y)=>x-y)[g.length-1>>1]; while(g.length>1&&g[0].segs.length===1&&(g[0].h>h*1.1||g[0].y-g[1].y>h*1.9)) g.shift();   // a heading between two tables
+      while(g.length>1&&g[g.length-1].segs.length===1&&g[g.length-1].h>h*1.1) g.pop();
+      if(g.length>Math.max(6,usual*4)||g.some(r=>used.has(r))) continue;
+      if(g.length<2){ used.set(g[0],g[0]); if(g[0].segs.length>1) g[0].done=true; continue; }
+      const cols=[]; g.flatMap(r=>r.segs).forEach(s=>{ const hit=cols.filter(c=>s.a<c.b-1&&s.b>c.a+1), c=hit[0]||{a:s.a,b:s.b,l:[]}; if(!hit.length) cols.push(c); hit.slice(1).forEach(o=>{ c.l.push(...o.l); c.a=Math.min(c.a,o.a); c.b=Math.max(c.b,o.b); cols.splice(cols.indexOf(o),1); }); c.l.push(s); c.a=Math.min(c.a,s.a); c.b=Math.max(c.b,s.b); });
+      if(cols.length<2) continue;
+      cols.forEach(c=>c.l.sort((x,y)=>y.y-x.y)); cols.sort((x,y)=>rtl?y.b-x.b:x.a-y.a); join(g,cols.map(c=>c.l));
+    }
+  }
+  // no lines drawn: blocks of text side by side with their middles level
+  const free=rows.filter(r=>!used.has(r)), cols=[], steps=[];
+  free.forEach(r=>r.segs.forEach(s=>{ let c=cols.find(c=>Math.abs(c.key-s.key)<=2); if(!c) cols.push(c={key:s.key,l:[]}); const p=c.l[c.l.length-1]; if(p&&p.t&&s.t&&Math.abs(p.h-s.h)<.5) steps.push(p.y-s.y); c.l.push(s); }));
+  steps.sort((a,b)=>a-b); const lead=steps[Math.min(1,steps.length-1)]||0;   // from one line of a text to the next; a new row is further down
+  cols.forEach(c=>{ c.n=c.l.length; c.blocks=[]; c.l.forEach((s,i)=>{ const p=c.l[i-1]; if(p&&p.y-s.y<(s.t?Math.min(lead*1.1+.6,p.h*2):p.h*1.6)) c.blocks[c.blocks.length-1].push(s); else c.blocks.push([s]); }); });
+  const all=cols.filter(c=>c.n>1).flatMap(c=>c.blocks.map(b=>({c,b,top:b[0].y,low:b[b.length-1].y}))), found=[], seen=new Set();
+  for(const x of all){
+    if(seen.has(x)) continue; const g=[x]; seen.add(x);
+    for(let i=0;i<g.length;i++) for(const y of all) if(!seen.has(y)&&y.c!==g[i].c&&y.low<=g[i].top+.5&&g[i].low<=y.top+.5){ seen.add(y); g.push(y); }
+    if(g.length<2||new Set(g.map(y=>y.c)).size<g.length||g.every(y=>Math.abs(y.top-x.top)<1)) continue;
+    const mid=y=>(y.top+y.low)/2, lines=free.filter(r=>r.segs.some(s=>g.some(y=>y.b.includes(s))));
+    if((g.every(y=>Math.abs(mid(y)-mid(x))<=x.b[0].h*.3)||g.every(y=>Math.abs(y.low-x.low)<1))&&Math.min(...g.map(y=>y.b.length))<=3&&lines.some(r=>r.segs.length<g.length)&&lines.every(r=>r.segs.every(s=>g.some(y=>y.b.includes(s))))) found.push({g,lines});
+  }
+  const pairs=free.filter(r=>r.segs.length>1).length;
+  if(found.length>1||pairs>1) found.forEach(({g,lines})=>{ const rtl=lines.reduce((n,r)=>n+r.rtl,0)>0; g.sort((x,y)=>rtl?y.b[0].b-x.b[0].b:x.b[0].a-y.b[0].a); join(lines,g.map(y=>y.b)); });
+  const out=[]; rows.forEach(r=>{ const row=used.get(r)||r; if(!out.includes(row)) out.push(row); }); return out;
+}
+/* a small label repeated under many entries ("review word") is not part of the word above it */
+function pdfTags(pages){
+  const n=new Map(); pages.forEach(items=>{ const usual=items.filter(i=>i.str.trim()).map(i=>Math.abs(i.transform[3])).sort((a,b)=>a-b), h=usual[usual.length>>1]||0;
+    items.forEach(i=>{ const t=i.str.trim(); if(/\p{L}{3}/u.test(t)&&t.length<=30&&Math.abs(i.transform[3])<h*.9&&!new RegExp('^\\(?('+POS+')\\.?\\)?$','i').test(t)) n.set(t,(n.get(t)||0)+1); }); });
+  return new Set([...n].filter(x=>x[1]>2).map(x=>x[0]));
+}
+/* a page set in columns, like a newspaper: the text runs down one side, then down the other. A table goes across, row by row.
+   Returns the pieces of the page in reading order. */
+function pdfColumns(items,rules,deep){
+  const box=items.filter(i=>i.str.trim()).map(i=>({i,x:i.transform[4],x2:i.transform[4]+(i.width||0),y:i.transform[5],h:Math.abs(i.transform[3])||10}));
+  if(box.length<8||deep>3) return [items];
+  const left=Math.min(...box.map(b=>b.x)), right=Math.max(...box.map(b=>b.x2)), wide=right-left, starts=new Map(); box.forEach(b=>{ const k=Math.round(b.x); starts.set(k,(starts.get(k)||0)+1); });
+  const lines=side=>{ const l=[]; side.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(b=>{ const p=l[l.length-1]; if(p&&Math.abs(p.y-b.y)<b.h*.5){ p.cells+=b.x-p.x2>b.h*1.5; p.t+=' '+b.i.str; p.x2=Math.max(p.x2,b.x2); } else l.push({y:b.y,x2:b.x2,t:b.i.str,cells:1}); }); return l; };
+  // does one side make sense without the other: running text, pairs, or a table of its own
+  const whole=l=>l.length>3&&(l.reduce((n,r)=>n+r.t.length,0)/l.length>=18||l.filter(r=>/\s[–—-]\s|[:：=]\s?\S/.test(r.t)).length>=l.length*.4||l.filter(r=>r.cells>1).length>=l.length*.4);
+  for(const [g,n] of [...starts].sort((a,b)=>b[1]-a[1])){
+    if(n<3||g<left+wide*.2||g>left+wide*.8) continue;
+    const a=box.filter(b=>b.x2<=g-5), b=box.filter(b=>b.x>=g-2), over=box.length-a.length-b.length;
+    if(over>Math.max(2,box.length*.05)||a.length<4||b.length<4) continue;
+    let turns=0, was=null; box.forEach(q=>{ const now=q.x2<=g-5?0:q.x>=g-2?1:null; if(now==null) return; if(was!=null&&was!==now) turns++; was=now; });
+    if(turns>2||rules.filter(r=>r.x<g-12&&r.x2>g+12).length>4) continue;
+    const la=lines(a), lb=lines(b), top=Math.min(la[0].y,lb[0].y), low=Math.max(la[la.length-1].y,lb[lb.length-1].y), tall=Math.min(la[0].y-la[la.length-1].y,lb[0].y-lb[lb.length-1].y);
+    if(top-low<tall*.6||!whole(la)||!whole(lb)) continue;
+    const sides=[[],[]], above=[], below=[]; items.forEach(i=>{ const x=i.transform[4], x2=x+(i.width||0); if(x>=g-2) sides[1].push(i); else if(x2<=g-1||!i.str.trim()) sides[0].push(i); else (i.transform[5]>=top?above:below).push(i); });
+    if(box.reduce((n,b)=>n+(b.i.dir==='rtl'?1:-1)*b.i.str.length,0)>0) sides.reverse();
+    return [above,...sides.flatMap(s=>pdfColumns(s,rules,(deep||0)+1)),below].filter(s=>s.length);
+  }
+  return [items];
+}
+function pdfLines(items,rules,tags){
+  let rows=[];
   items.forEach(it=>{
     if(!it.str) return;
     const h=Math.abs(it.transform[3])||it.height||10, y=it.transform[5], w=it.width||0, x=it.transform[4];
-    let r=rows.find(r=>Math.abs(r.y-y)<=Math.max(3,h*.5)); if(!r){ if(!it.str.trim()) return; r={y,h,cells:[],rtl:0}; rows.push(r); }
+    let r=rows.find(r=>h<r.h*.87&&Math.abs(r.y-y)<=r.h*.6&&r.cells.some(c=>!c.blank&&x-c.x2>-1.5&&x-c.x2<r.h*.2))||rows.find(r=>Math.abs(r.y-y)<=Math.max(3,h*.5)); if(!r){ if(!it.str.trim()) return; r={y,h,cells:[],rtl:0}; rows.push(r); }
     if(!it.str.trim()){ r.cells.push({x,x2:x+w,blank:true}); return; }
-    r.h=Math.max(r.h,h); r.rtl+=(it.dir==='rtl'?1:-1)*it.str.length; r.cells.push({x,x2:x+w,s:it.str});
+    r.h=Math.max(r.h,h); r.rtl+=(it.dir==='rtl'?1:-1)*it.str.length; r.cells.push({x,x2:x+w,y,s:it.str});
   });
   rows.sort((a,b)=>b.y-a.y);
   // read each row in its own direction (mirroring right-to-left rows), noting the gaps
@@ -2213,21 +2327,28 @@ function pdfLines(items){
   const near=(a,b)=>Math.abs(a-b)<=2.5;
   const edges=rows.flatMap(r=>r.words.filter(c=>c.gap>r.h*.7).map(c=>c.x));
   const aligned=x=>edges.filter(e=>near(e,x)).length>1;
-  rows.forEach(r=>{ r.segs=[]; r.words.forEach((c,i)=>{ if(!i||c.gap>Math.max(r.h*1.8,18)||(c.gap>r.h*.7&&aligned(c.x))) r.segs.push({x:c.x,t:c.s}); else r.segs[r.segs.length-1].t+=(c.space?' ':'')+c.s; }); });
-  const right=Math.max(...rows.map(r=>r.words.length?r.words[r.words.length-1].x2:-Infinity)), left=Math.min(...rows.map(r=>r.words.length?r.words[0].x:Infinity));
+  rows.forEach(r=>{ r.segs=[]; r.words.forEach((c,i)=>{ if(!i||c.gap>Math.max(r.h*1.8,18)||(c.gap>r.h*.7&&aligned(c.x))) r.segs.push({x:c.x,x2:c.x2,y:c.y,t:c.s}); else{ const s=r.segs[r.segs.length-1]; s.t+=(c.space?' ':'')+c.s; s.x2=Math.max(s.x2,c.x2); } }); if(tags) r.segs.forEach(s=>{ if(tags.has(s.t.trim())) s.t=''; }); });
+  rows=joinRows(rows.filter(r=>r.segs.length),rules||[]);
+  const said=rows.filter(r=>r.words.length&&!/^\P{L}{0,3}\p{N}{1,4}\P{L}{0,3}$/u.test(r.words.map(c=>c.s).join(''))), body=said.length?said:rows.filter(r=>r.words.length);   // a page number says nothing about how wide the text is
+  const right=Math.max(...body.map(r=>r.words[r.words.length-1].x2)), left=Math.min(...body.map(r=>r.words[0].x));
   // cells whose text wraps: fold the extra lines back into the row they belong to
   const steps=[]; rows.forEach((r,i)=>{ if(i&&r.segs.length>1&&rows[i-1].segs.length>1) steps.push(rows[i-1].y-r.y); });
-  const pitch=steps.sort((a,b)=>a-b)[steps.length>>1]||0, out=[];
+  const pitch=steps.sort((a,b)=>a-b)[steps.length>>1]||0, out=[], low=r=>r.low==null?r.y:r.low;
+  // a line on its own under a cell shows how close the lines of one text are; if rows are further apart than that, distance tells them apart
+  const own=[], starts=[]; rows.forEach((r,i)=>{ const p=rows[i-1]; if(!p||r.done) return; const dy=low(p)-r.y; if(r.segs.length>1) starts.push(dy); else if(p.segs.length>1&&!p.done&&dy<r.h*1.6&&p.segs.findIndex(t=>near(t.x,r.segs[0].x))>0) own.push(dy); });
+  const lead=own.sort((a,b)=>a-b)[own.length>>1]*1.1+.6, spaced=own.length>0&&starts.length>1&&starts.filter(d=>d>lead).length>=starts.length*(own.length>1?.25:.6);
+  const PAIR=/\s[–—-]\s|[:：]\s/, flows=(t,n)=>PAIR.test(t)&&!PAIR.test(n)&&/[\p{L},]$/u.test(t)&&/^\p{Ll}/u.test(n);   // “word - a meaning that” + “goes on”
+  const wordW=r=>{ const s=r.segs[0], n=s.t.trim().length; return Math.min((right-left)*.5,(s.x2-s.x)*(s.t.trim().split(/\s/)[0].length/n)*1.1+r.h*.3); };   // the line above ended early because this line's first word didn't fit
   rows.forEach((r,i)=>{
-    const top=out[out.length-1], dy=i?rows[i-1].y-r.y:0;
-    if(top&&top.segs.length>1&&dy<r.h*1.6){
+    const top=out[out.length-1], dy=i?low(rows[i-1])-r.y:0; if(r.done){ out.push(r); return; }
+    if(top&&!top.done&&top.segs.length>1&&dy<r.h*1.6){
       const home=r.segs.map(s=>top.segs.findIndex(t=>near(t.x,s.x))), fits=home.every(k=>k>=0);
-      if(fits&&((r.segs.length===1&&home[0]>0)||(dy<pitch*.85))){ r.segs.forEach((s,k)=>{ top.segs[home[k]].t+=' '+s.t; }); return; }
+      if(fits&&((r.segs.length===1&&home[0]>0)||(spaced?dy<lead:dy<pitch*.85))){ r.segs.forEach((s,k)=>{ top.segs[home[k]].t+=' '+s.t; }); return; }
     }
     // a paragraph's next line, unless it starts an entry of its own
     const last=rows[i-1];
-    if(top&&top.segs.length===1&&r.segs.length===1&&dy<r.h*1.9&&Math.abs(r.h-last.h)<1&&near(r.segs[0].x,last.words[0].x)&&last.words[last.words.length-1].x2>right-(right-left)*.2
-      &&!/^([-*•▪◦]|\p{N}+[.)])\s|^.{1,60}?(\s[–—-]\s|[:：]\s)/u.test(r.segs[0].t)){ const t=top.segs[0]; t.t=/\p{L}-$/u.test(t.t)?t.t.slice(0,-1)+r.segs[0].t:t.t+' '+r.segs[0].t; return; }
+    if(top&&top.segs.length===1&&r.segs.length===1&&dy<r.h*1.9&&Math.abs(r.h-last.h)<1&&near(r.segs[0].x,last.words[0].x)&&(/\s[–—:-]$/.test(top.segs[0].t)||flows(top.segs[0].t,r.segs[0].t)||last.words[last.words.length-1].x2+Math.max((right-left)*.2,wordW(r))>right)
+      &&(!/^([-*•▪◦]|\p{N}+[.)])\s|^.{1,60}?(\s[–—-]\s|[:：]\s)/u.test(r.segs[0].t)||(/^\p{Ll}/u.test(r.segs[0].t)&&/^\p{Lu}/u.test(top.segs[0].t)&&!PAIR.test(top.segs[0].t)&&/[\p{L},)]$/u.test(top.segs[0].t)))){ const t=top.segs[0]; t.t=/\p{L}-$/u.test(t.t)?t.t.slice(0,-1)+r.segs[0].t:t.t+' '+r.segs[0].t; return; }
     out.push({segs:r.segs.map(s=>({...s}))});
   });
   return out.map(r=>r.segs.map(s=>s.t.replace(/[\uFB00-\uFB06\uFB50-\uFDFF\uFE70-\uFEFC]+/g,x=>x.normalize('NFKC')).replace(/\s+/g,' ').trim()).filter(Boolean).join('\t')).filter(Boolean);
@@ -2238,12 +2359,15 @@ function readPdf(file,finish,fail){
   fr.onload=async e=>{
     try{
       const pdf=await pdfjsLib.getDocument({data:new Uint8Array(e.target.result)}).promise;
-      let out='';
+      let out=''; const pages=[], rules=[];
       for(let p=1;p<=pdf.numPages;p++){
         const page=await pdf.getPage(p);
-        const content=await page.getTextContent();
-        out+=pdfLines(content.items).join('\n')+'\n';
+        pages.push((await page.getTextContent()).items);
+        rules.push(pages[p-1].length?await page.getOperatorList().then(pdfRules).catch(()=>[]):[]); page.cleanup();
       }
+      if(rules.some(r=>r.length>5)) rules.forEach(r=>{ r.sure=true; });   // rows are ruled in this document, so a table's short end on the next page is too
+      const tags=pdfTags(pages); let all=[]; pages.forEach((items,p)=>{ pdfColumns(items,rules[p]).forEach(part=>{ const l=pdfLines(part,rules[p],tags), at=all.length-(/^\P{L}{0,3}\p{N}{1,4}\P{L}{0,3}$/u.test(all[all.length-1]||'')?2:1), end=all[at]; if(end&&l.length&&!/\t/.test(end+l[0])&&/^\p{Ll}/u.test(l[0])&&/[\p{L},]$/u.test(end)&&end.length>20) all[at]+=' '+l.shift(); all=all.concat(l); });   // a sentence that goes on in the next column or page
+      }); out=all.join('\n')+'\n';
       finish(out);
     }catch(err){ fail(T('Couldn’t read that file. Try another format, or paste the text.')); }
   };
